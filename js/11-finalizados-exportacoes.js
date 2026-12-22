@@ -155,13 +155,22 @@ function renderFinalizadas() {
   }
    tb.innerHTML = rows.map((r) => {
     const lucroRec = _lucroRecebidoContratoFinalizado(r);
+    // Data de encerramento pela regra do usuário: data do último
+    // pagamento de empenho vinculado. Sem nenhum pagamento, mostra
+    // "a confirmar" com o motivo — nunca uma data inventada.
+    const enc = (typeof LB_dataEncerramentoContrato === 'function') ? LB_dataEncerramentoContrato(r.id) : null;
+    const dataEnc = enc && enc.iso ? fmtD(enc.iso)
+      : '<span class="lb-data-futura" title="Sem nenhum pagamento registrado para este contrato, por isso não há data de encerramento calculada. Informe a data ao encerrar manualmente ou registre o pagamento.">a confirmar</span>';
+    const tituloEnc = enc && enc.iso
+      ? (enc.origem === 'ultimo-pagamento' ? 'Encerramento: data do último pagamento de empenho vinculado.' : 'Encerramento: data registrada no contrato.')
+      : 'Sem pagamento registrado.';
     return '<tr class="lb-row" onclick="abrirPopupDisputa(\'' + r.id + '\')">' +
       '<td class="mono">' + fmtD(r.data) + '</td>' +
       '<td><div class="lb-cell-inline"><span class="lb-cell-truncate lb-cell-strong">' + (r.orgao||'—') + '</span>' + lbBadgeUF(r.estado) + '</div></td>' +
       '<td>' + lbBadgeAnalista(r.analista) + '</td>' +
       '<td>' + lbBadgeEmpresa(r.empresa) + '</td>' +
       '<td class="mono money lb-cell-value--success">' + fmt(lucroRec) + '</td>' +
-      '<td class="mono lb-cell-sub">' + fmtD(r.dataFinalizacao) + '</td>' +
+      '<td class="mono lb-cell-sub" title="' + tituloEnc + '">' + dataEnc + '</td>' +
       '</tr>';
   }).join('');
   sumFinalizadas(todasFinalizadas);
@@ -188,7 +197,7 @@ function sumFinalizadas(rows) {
 function _doFinalizarEmpenho(id) {
   const e = DB.empenhos.find(x => x.id === id); if (!e) return;
   e.finalizado = true; e._manualFinalizado = true;
-  e.dataFinalizacao = e.dataFinalizacao || new Date().toISOString().slice(0,10);
+  e.dataFinalizacao = e.dataFinalizacao || ((typeof LB_hojeLocal === 'function') ? LB_hojeLocal() : new Date().toISOString().slice(0,10));
   if (e.disputaId) verificarAutoFinalizarDisputa(e.disputaId);
   save('empenhos', DB.empenhos); renderActive(); toast('Empenho finalizado! ✅', 'success');
 }
