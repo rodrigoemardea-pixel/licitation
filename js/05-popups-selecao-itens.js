@@ -567,7 +567,7 @@ function renderD(){
         const diasVenc = Math.floor((vencDate - new Date()) / 86400000);
         if (diasVenc < 0) {
           rowStyle = 'cursor:pointer;border-left:4px solid var(--danger);background:rgba(239,68,68,0.04);';
-          contratoAlerta = '<span style="display:inline-flex;align-items:center;gap:3px;background:var(--danger-soft);color:var(--danger);border-radius:10px;padding:1px 7px;font-size:9px;font-weight:700;margin-left:5px;">🔴 CONTRATO VENCIDO</span>';
+          contratoAlerta = '<span style="display:inline-flex;align-items:center;gap:3px;background:var(--danger-soft);color:var(--danger);border-radius:10px;padding:1px 7px;font-size:9px;font-weight:700;margin-left:5px;white-space:normal;max-width:190px;line-height:1.3;">🔴 CONTRATO VENCIDO</span>';
         } else if (diasVenc <= 15) {
           rowStyle = 'cursor:pointer;border-left:4px solid var(--warning);background:rgba(245,158,11,0.05);';
           contratoAlerta = '<span style="display:inline-flex;align-items:center;gap:3px;background:var(--warning-soft);color:var(--warning);border-radius:10px;padding:1px 7px;font-size:9px;font-weight:700;margin-left:5px;"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg> Vence em ' + diasVenc + 'd</span>';
@@ -596,7 +596,7 @@ function renderD(){
         '<span class="inline-edit-trigger" onclick="inlineEditDate(\'' + r.id + '\',\'disputas\')">✏️</span>' +
       '</td>' +
       '<td style="max-width:250px;padding-top:5px;padding-bottom:5px;">' +
-        '<div style="display:flex;align-items:center;gap:6px;min-width:0;white-space:nowrap;">' +
+        '<div style="display:flex;align-items:center;gap:6px;min-width:0;white-space:normal;flex-wrap:wrap;">' +
           '<span style="font-weight:600;font-size:12px;line-height:1.15;overflow:hidden;text-overflow:ellipsis;" title="' + (r.orgao||'') + '">' + (r.orgao||'—') + '</span>' +
           '<span class="estado-badge" style="font-size:9px;flex:0 0 auto;">' + (r.estado||'—') + '</span>' +
           contratoAlerta + empBadge +
@@ -856,7 +856,10 @@ function renderE(){
       '<td style="max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;">' + (r.orgao||'—') + '</td>' +
       '<td><span class="badge ' + (_badgeClass(r.analista)) + '" style="font-size:10px;">' + (r.analista||'—') + '</span></td>' +
       '<td class="money lb-c-accent">' + fmt(r.vem||0) + '</td>' +
-      '<td class="money ' + (_vlLucro >= 0 ? 'lb-c-success' : 'lb-c-danger') + '">' + (_vlLucro !== 0 ? fmt(_vlLucro) : '—') + '</td>' +
+      // CORREÇÃO (rodada 4): a classe lb-c-danger não tinha regra de cor em
+      // nenhum CSS carregado, então o lucro negativo herdava a cor escura do
+      // texto. Cor inline na origem, que não depende de camada nenhuma.
+      '<td class="money ' + (_vlLucro >= 0 ? 'lb-c-success' : 'lb-c-danger') + '"' + (_vlLucro < 0 ? ' style="color:var(--danger);font-weight:700;"' : '') + '>' + (_vlLucro !== 0 ? fmt(_vlLucro) : '—') + '</td>' +
       '<td class="money lb-c-warning">' + (_vlRec > 0 ? fmt(_vlRec) : '—') + '</td>' +
       '<td>' + diasBadge + '</td>' +
       '</tr>';

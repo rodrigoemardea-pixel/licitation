@@ -254,6 +254,31 @@ button:focus-visible,a:focus-visible,summary:focus-visible,input:focus-visible,s
 .toast-container .toast.toast-success{border-left-color:var(--lb-brand);}
 .toast-container .toast.toast-error{border-left-color:var(--lb-danger);}
 
+/* ---- 1 (rodada 4). Classes de cor usadas pela origem (js/05) ----
+   lb-c-success / lb-c-danger eram emitidas pelo render original de
+   Empenhos Pendentes, mas NÃO tinham regra em nenhum CSS carregado —
+   por isso o lucro negativo herdava a cor escura do texto. */
+.lb-c-success{color:var(--success,#16a34a)!important;font-weight:600;}
+.lb-c-danger{color:var(--danger,#dc2626)!important;font-weight:700;}
+/* O hover da tabela (app.css) pintava a célula de volta para a cor do
+   texto com !important — o vermelho do negativo tem que sobreviver. */
+tbody tr:hover>td.lb-negativo,
+tbody tr:hover>td.lb-c-danger{color:var(--lb-danger,#b3261e)!important;}
+
+/* ---- Chip do filtro de vigência (rodada 4, js/28) ---- */
+.lb-chip-filtro{
+  display:inline-flex;align-items:center;gap:4px;
+  margin-left:8px;padding:2px 9px;border-radius:999px;
+  background:#fff;border:1px solid #d9ac55;color:#915d16;
+  font-size:11px;font-weight:700;white-space:nowrap;
+}
+
+/* ---- Selo CONTRATO VENCIDO em janela estreita (rodada 4) ----
+   O selo ficava dentro de um flex nowrap na célula do órgão e invadia
+   a coluna VL. CONTRATO. Quebra de linha e largura máxima garantidas. */
+#tab-disputas .cm-org>div{white-space:normal!important;flex-wrap:wrap!important;}
+#tab-disputas .cm-org>div>span{max-width:100%;overflow-wrap:anywhere;}
+
 /* ---- Responsivo: detalhe e tabelas no celular ---- */
 @media (max-width:860px){
   .detail-popup{width:96vw!important;max-height:94vh!important;}

@@ -209,8 +209,15 @@
     if (typeof window.DB !== 'undefined' && DB.empenhos) {
       var porNum = {};
       DB.empenhos.forEach(function (e) { porNum[String(e.num)] = e; });
-      [['#tbody-empenhos', 'Lucro empenhado', true], ['#tbody-emp-finalizados', 'Lucro Recebido', false]].forEach(function (cfg) {
-        var tbodySel = cfg[0], rotulo = cfg[1], soSemPagto = cfg[2];
+      // CORREÇÃO (rodada 4): (1) em Empenhos Pendentes a célula 0 é o
+      // checkbox — o número está na célula 1, então a busca porNum nunca
+      // achava o empenho e esta passada era um no-op; (2) em Empenhos
+      // Finalizados o valor exibido é o lucro só das compras PAGAS
+      // (_lucroRecebidoEmpenhoFinalizado), mas aqui se somavam TODAS as
+      // compras — o sinal podia divergir do exibido e remover o vermelho.
+      // A base agora é a mesma do valor exibido em cada tela.
+      [['#tbody-empenhos', 'Lucro empenhado', 'todas', 1], ['#tbody-emp-finalizados', 'Lucro Recebido', 'pagas', 0]].forEach(function (cfg) {
+        var tbodySel = cfg[0], rotulo = cfg[1], base = cfg[2], idxNum = cfg[3];
         var tbody = document.querySelector(tbodySel);
         if (!tbody) return;
         var head = tbody.closest('table') ? tbody.closest('table').querySelectorAll('thead th') : [];
@@ -219,10 +226,10 @@
         if (idx < 0) return;
         Array.prototype.forEach.call(tbody.rows, function (tr) {
           if (!tr.cells[idx]) return;
-          var num = (tr.cells[0] && tr.cells[0].textContent || '').trim();
+          var num = (tr.cells[idxNum] && tr.cells[idxNum].textContent || '').trim();
           var e = porNum[num];
           if (!e) return;
-          var compras = soSemPagto ? (e.compras || []).filter(function (c) { return !c.dpag || c.dpag === ''; }) : (e.compras || []);
+          var compras = base === 'pagas' ? (e.compras || []).filter(function (c) { return c.dpag && c.dpag !== ''; }) : (e.compras || []);
           var lucro = compras.reduce(function (s, c) { return s + lucroCompra(c); }, 0);
           if (lucro < 0) tr.cells[idx].classList.add('lb-negativo');
           else tr.cells[idx].classList.remove('lb-negativo');
@@ -508,7 +515,7 @@
     }
     var max = Math.max.apply(null, meses.map(function (m) { return Math.max(porMes[m].rec, porMes[m].luc, 0); })) || 1;
     function fmtCur(v) { return typeof window.fmt === 'function' ? fmt(v) : 'R$ ' + v.toFixed(2); }
-    card.innerHTML = '<h3 class="lb-monthly-title">Lucro recebido por mês</h3>' +
+    card.innerHTML = '<h3 class="lb-monthly-title">Gráfico mensal — lucro recebido por mês</h3>' +
       '<p class="lb-monthly-sub">Pela data de pagamento das compras · últimos 12 meses com pagamento · verde = recebido, escuro = lucro</p>' +
       '<div class="lb-monthly-bars">' + meses.map(function (m) {
         var p = m.split('-');

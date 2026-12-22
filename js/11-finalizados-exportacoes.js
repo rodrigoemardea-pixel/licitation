@@ -169,7 +169,7 @@ function renderFinalizadas() {
       '<td><div class="lb-cell-inline"><span class="lb-cell-truncate lb-cell-strong">' + (r.orgao||'—') + '</span>' + lbBadgeUF(r.estado) + '</div></td>' +
       '<td>' + lbBadgeAnalista(r.analista) + '</td>' +
       '<td>' + lbBadgeEmpresa(r.empresa) + '</td>' +
-      '<td class="mono money lb-cell-value--success">' + fmt(lucroRec) + '</td>' +
+      '<td class="mono money ' + (lucroRec < 0 ? 'lb-cell-value--danger' : 'lb-cell-value--success') + '">' + fmt(lucroRec) + '</td>' +
       '<td class="mono lb-cell-sub" title="' + tituloEnc + '">' + dataEnc + '</td>' +
       '</tr>';
   }).join('');
@@ -406,7 +406,7 @@ function renderEmpFinalizados() {
           <td class="mono hi lb-cell-strong lb-cell-indent">${r.num||'—'}</td>
           <td></td>
           <td></td>
-          <td class="mono money lb-cell-value--success">${fmt(lucroRec)}</td>
+          <td class="mono money ${lucroRec < 0 ? 'lb-cell-value--danger' : 'lb-cell-value--success'}">${fmt(lucroRec)}</td>
           <td class="mono lb-cell-sub">${fmtD(dpagExib)}</td>
           </tr>`;
       }).join('');
@@ -428,7 +428,9 @@ function renderEmpFinalizados() {
         '<td style="font-size:12px;">' + (r.orgao||'—') + '</td>' +
         '<td><span class="badge ' + (_badgeClass(r.analista)) + '" style="font-size:10px;">' + (r.analista||'—') + '</span></td>' +
         
-        '<td class="mono money" style="text-align:right;color:var(--success);font-weight:600;">' + fmt(lucroRec) + '</td>' +
+        // CORREÇÃO (rodada 4): a cor era var(--success) para todo lucro,
+        // inclusive negativo. Na origem, vermelho quando lucroRec < 0.
+        '<td class="mono money" style="text-align:right;color:' + (lucroRec < 0 ? 'var(--danger)' : 'var(--success)') + ';font-weight:600;">' + fmt(lucroRec) + '</td>' +
         '<td class="mono" style="font-size:11px;color:var(--text-tertiary);">' + fmtD(dpagExib) + '</td>' +
         '</tr>';
     }).join('');
