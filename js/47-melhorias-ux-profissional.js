@@ -31,9 +31,29 @@
   function todayISO() { var d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
   function parseBRL(text) {
     if (text == null) return NaN;
-    var t = String(text).replace(/[^\d.,-]/g, '').replace(/\./g, '').replace(',', '.');
+    var raw = String(text);
+    // Causa do bug (teste do preview): o sinal de menos pode vir como
+    // U+2212 (menos matemático), U+2010–U+2014 (traços) ou U+FF0D
+    // (menos de largura total). Sem normalizar, o regex abaixo os
+    // removia e "-R$ 46,80" virava +46,80 — por isso o vermelho nunca
+    // aparecia. "(R$ 46,80)" também é negativo, por convenção contábil.
+    var negativoParenteses = /^\s*\(.*\)\s*$/.test(raw);
+    var t = raw.replace(/[\u2212\u2010-\u2014\uFF0D]/g, '-').replace(/[^\d.,-]/g, '').replace(/\./g, '').replace(',', '.');
     var v = parseFloat(t);
-    return isNaN(v) ? NaN : v;
+    if (isNaN(v)) return NaN;
+    return negativoParenteses && v > 0 ? -v : v;
+  }
+  // Mês (AAAA-MM) de uma data que pode vir ISO (2026-12-16) ou BR
+  // (16/12/2026). substring(0,7) só funciona para ISO; para BR ele
+  // devolvia "16/12/2" e o gráfico mensal ficava vazio/errado.
+  function mesDeData(d) {
+    if (!d) return '';
+    var s = String(d).trim();
+    var m = s.match(/^(\d{4})-(\d{2})-\d{2}/);
+    if (m) return m[1] + '-' + m[2];
+    m = s.match(/^(\d{2})\/(\d{2})\/(\d{4})/);
+    if (m) return m[3] + '-' + m[2];
+    return s.length >= 7 ? s.substring(0, 7) : '';
   }
   function isNegativeMoney(text) {
     var t = String(text || '').trim();
@@ -181,8 +201,34 @@
 
   /* ------------------------------------------------------------- 1 e 9 */
   /* Lucro negativo em vermelho (KPI, tabelas e dashboard). Usa o valor
-     numérico, não só o texto: "-R$ 46,80" e "−R$ 1.752,00" contam. */
+     numérico, não só o texto: "-R$ 46,80" e "−R$ 1.752,00" contam.
+     Além do texto, usa o valor numérico do DB quando possível — assim a
+     cor não depende do formato do sinal de menos renderizado. */
   function destacarLucroNegativo() {
+    // Passada pelo DB (robusta): coluna de lucro por índice do cabeçalho.
+    if (typeof window.DB !== 'undefined' && DB.empenhos) {
+      var porNum = {};
+      DB.empenhos.forEach(function (e) { porNum[String(e.num)] = e; });
+      [['#tbody-empenhos', 'Lucro empenhado', true], ['#tbody-emp-finalizados', 'Lucro Recebido', false]].forEach(function (cfg) {
+        var tbodySel = cfg[0], rotulo = cfg[1], soSemPagto = cfg[2];
+        var tbody = document.querySelector(tbodySel);
+        if (!tbody) return;
+        var head = tbody.closest('table') ? tbody.closest('table').querySelectorAll('thead th') : [];
+        var idx = -1;
+        Array.prototype.forEach.call(head, function (th, i) { if ((th.textContent || '').trim().indexOf(rotulo) === 0) idx = i; });
+        if (idx < 0) return;
+        Array.prototype.forEach.call(tbody.rows, function (tr) {
+          if (!tr.cells[idx]) return;
+          var num = (tr.cells[0] && tr.cells[0].textContent || '').trim();
+          var e = porNum[num];
+          if (!e) return;
+          var compras = soSemPagto ? (e.compras || []).filter(function (c) { return !c.dpag || c.dpag === ''; }) : (e.compras || []);
+          var lucro = compras.reduce(function (s, c) { return s + lucroCompra(c); }, 0);
+          if (lucro < 0) tr.cells[idx].classList.add('lb-negativo');
+          else tr.cells[idx].classList.remove('lb-negativo');
+        });
+      });
+    }
     $$('.em-value, .ef-value, .card-value, td.money, .dm-value, td').forEach(function (el) {
       var v = parseBRL(el.textContent);
       if (!isNaN(v) && v < 0) el.classList.add('lb-negativo');
@@ -322,8 +368,8 @@
     DB.empenhos.filter(function (e) { return e.finalizado; }).forEach(function (e) {
       (e.compras || []).forEach(function (c) {
         var d = c.dpag || c.dreceb || e.dataFinalizacao || e.data || '';
-        if (!d || d.length < 7) return;
-        var mes = String(d).substring(0, 7);
+        var mes = mesDeData(d);
+        if (!mes) return;
         porMes[mes] = porMes[mes] || { rec: 0, luc: 0 };
         porMes[mes].rec += Number(c.rec) || 0;
         porMes[mes].luc += lucroCompra(c);
@@ -441,7 +487,8 @@
     DB.empenhos.filter(function (e) { return e.finalizado; }).forEach(function (e) {
       (e.compras || []).forEach(function (c) {
         if (!c.dpag) return;
-        var mes = String(c.dpag).substring(0, 7);
+        var mes = mesDeData(c.dpag);
+        if (!mes) return;
         porMes[mes] = porMes[mes] || { rec: 0, luc: 0 };
         porMes[mes].rec += Number(c.rec) || 0;
         porMes[mes].luc += lucroCompra(c);
