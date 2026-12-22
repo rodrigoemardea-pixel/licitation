@@ -39,3 +39,15 @@ Envie o conteúdo desta pasta para a raiz do repositório conectado à Vercel. O
 ## Observação de compatibilidade
 
 Esta versão prioriza compatibilidade: os scripts continuam clássicos e são carregados na ordem original. Uma migração futura para ES Modules exigirá remover os eventos inline do HTML e importar explicitamente as dependências.
+
+## Melhorias UX Profissional (branch `melhorias-ux-profissional`)
+
+Camada de apresentação que não altera fórmulas, persistência nem regras de negócio:
+
+- `css/melhorias-ux.css` — paleta única e sóbria, selos de status, painel de detalhe largo, modais dentro da altura da janela, menu recolhido em trilho de ícones, estados vazios.
+- `js/47-melhorias-ux-profissional.js` — correções de exibição aplicadas após cada renderização: unificação KPI × rodapé em Empenhos Pendentes (lucro empenhado = só compras sem pagamento; total comprado = só compras registradas, R$ 0,00 sem compras), tooltips das métricas, lucro negativo em vermelho, status único ("CONTRATO VENCIDO + Ativo" vira "Vencido"), rótulos de data, finalização futura como "a confirmar", "iten(s)" → "item(ns)", sino com contador, reconstrução do gráfico mensal quando vem vazio, variação mensal nos KPIs e toast ao exportar.
+- `js/46-protecoes-complementares.js` — loader da camada 47 no final do arquivo.
+- `js/29-empenhos-moderno.js` — correção de origem do rodapé (mesma base dos KPIs) e do rótulo da margem.
+- `js/09-calculadora.js` — "iten(s)" → "item(ns)".
+
+A camada 47 é defensiva (cada bloco em try/catch) e segue o padrão das camadas "moderno" (27–46). Não há script de build/lint no projeto (`package.json` só tem `firebase-admin`, usado pelas funções em `api/`); os arquivos JS alterados foram validados com `node --check`.
