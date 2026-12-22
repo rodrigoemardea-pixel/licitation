@@ -159,8 +159,17 @@ function verificarAutoFinalizarDisputa(disputaId) {
   if (disputaEstaFinalizada(disputaId)) {
     if (!d.finalizada) {
       d.finalizada = true;
-      d.dataFinalizacao = d.dataFinalizacao || new Date().toISOString().slice(0,10);
+      // Encerramento = data do último pagamento (regra do usuário); sem
+      // pagamento, a data local de hoje (não UTC, que vira "amanhã" à noite).
+      const enc = (typeof LB_dataEncerramentoContrato === 'function')
+        ? LB_dataEncerramentoContrato(disputaId) : null;
+      d.dataFinalizacao = (enc && enc.iso) || d.dataFinalizacao || LB_hojeLocal();
       d.finalizadaAuto = true;
+    } else if (d.dataFinalizacao) {
+      // Corrige data de encerramento futura/UTC gravada antes.
+      const enc = (typeof LB_dataEncerramentoContrato === 'function')
+        ? LB_dataEncerramentoContrato(disputaId) : null;
+      if (enc && enc.iso && d.dataFinalizacao !== enc.iso) d.dataFinalizacao = enc.iso;
     }
   } else {
     // Se não atende mais os critérios e foi finalizada automaticamente, reabre
@@ -246,7 +255,69 @@ function _getEmpenhosByDisputa() {
 
 function _empenhosDaDisputa(disputaId) {
   if (!disputaId) return [];
-  return _getEmpenhosByDisputa().get(disputaId) || [];
+  const lista = _getEmpenhosByDisputa().get(disputaId) || [];
+  // Defesa contra duplicação na exibição: mesmo empenho (mesmo id) só
+  // aparece uma vez, mesmo que exista registro duplicado na base.
+  const vistos = new Set();
+  return lista.filter(function (e) {
+    if (!e || vistos.has(e.id)) return false;
+    vistos.add(e.id);
+    return true;
+  });
+}
+
+// Data local (America/Sao_Paulo na prática do usuário): toISOString() é UTC
+// e, após as 21h no Brasil, devolve o dia seguinte — foi a origem das
+// finalizações "a confirmar" com data futura.
+function LB_hojeLocal() {
+  const d = new Date();
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+}
+function LB_ultimoPagamentoContrato(disputaId) {
+  if (!disputaId || typeof DB === 'undefined' || !DB.empenhos) return '';
+  let max = '';
+  DB.empenhos.forEach(function (e) {
+    if (e.disputaId !== disputaId) return;
+    (e.compras || []).forEach(function (c) {
+      if (c.dpag && (!max || c.dpag > max)) max = c.dpag;
+    });
+  });
+  return max;
+}
+// Data de encerramento de um contrato, pela regra do usuário:
+// a data do último pagamento de empenho vinculado. Retorna a origem para
+// a tela explicar quando não há pagamento registrado.
+function LB_dataEncerramentoContrato(disputaId) {
+  const d = (typeof DB !== 'undefined' && DB.disputas)
+    ? DB.disputas.find(function (x) { return x.id === disputaId; }) : null;
+  const ultimo = LB_ultimoPagamentoContrato(disputaId);
+  if (ultimo) return { iso: ultimo, origem: 'ultimo-pagamento' };
+  if (d && d.dataFinalizacao && d.dataFinalizacao <= LB_hojeLocal())
+    return { iso: d.dataFinalizacao, origem: 'data-registrada' };
+  return { iso: '', origem: 'sem-pagamento' };
+}
+// Empenho pendente = vinculado ao contrato, não finalizado e não pago
+// (nem todas as compras com dpag). Usado para liberar/bloquear o
+// encerramento manual: com empenho pendente, o contrato NÃO pode ser
+// encerrado manualmente.
+function LB_empenhosPendentesDoContrato(disputaId) {
+  if (!disputaId || typeof DB === 'undefined' || !DB.empenhos) return [];
+  return _empenhosDaDisputa(disputaId).filter(function (e) {
+    return !e.finalizado && !(typeof empenhoEstaPago === 'function' && empenhoEstaPago(e));
+  });
+}
+function LB_contratoVencido(d) {
+  if (!d || !d.contratoVencimento) return false;
+  const v = d.contratoVencimento;
+  const iso = v.indexOf('/') >= 0 ? v.split('/').reverse().join('-') : v;
+  return iso < LB_hojeLocal();
+}
+function LB_podeEncerrarManual(d) {
+  if (!d || d.finalizada) return { pode: false, motivo: 'Contrato já finalizado.' };
+  if (!LB_contratoVencido(d)) return { pode: false, motivo: 'Só contratos vencidos podem ser encerrados manualmente.' };
+  const pend = LB_empenhosPendentesDoContrato(d.id);
+  if (pend.length) return { pode: false, motivo: 'Há ' + pend.length + ' empenho(s) pendente(s) sem pagamento — quite ou finalize os empenhos antes de encerrar o contrato.' };
+  return { pode: true, motivo: '' };
 }
 
 // ─── DB: proxy com getters — SEMPRE retorna os dados filtrados para o usuário ─
