@@ -27,7 +27,7 @@
 
   var $ = function (id) { return document.getElementById(id); };
   var $$ = function (sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); };
-  function safe(label, fn) { try { fn(); } catch (e) { if (window.console) console.warn('[melhorias-ux] ' + label + ': ', e); } }
+  function safe(label, fn) { try { fn(); } catch (e) { if (window.console) console.warn('[melhorias-ux] ' + label + ':', e); } }
   function todayISO() { var d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
   function parseBRL(text) {
     if (text == null) return NaN;
@@ -37,7 +37,7 @@
   }
   function isNegativeMoney(text) {
     var t = String(text || '').trim();
-    return /^-\s*R\$/.test(t) || /^\(\s*R\$/.test(t) || (/-\s*[\d.,]+\s*$/.test(t) && t.indexOf('-') === 0);
+    return /^-\s*R\$/.test(t) || /^\(\s*R\$/.test(t) || /-\s*[\d.,]+\s*$/.test(t) && t.indexOf('-') === 0;
   }
   function lucroCompra(c) {
     if (c.luc !== undefined && c.luc !== null) return Number(c.luc) || 0;
@@ -181,6 +181,8 @@
       thLucro.textContent = 'Lucro empenhado (sem pagto.)';
       thLucro.title = 'Lucro das compras ainda sem pagamento — mesma base do KPI "Lucro empenhado".';
     }
+    var nota = pane.querySelector('.em-note');
+    if (nota) nota.textContent = 'Indicadores e totais refletem todos os resultados filtrados, na mesma base. Lucro empenhado = apenas compras sem pagamento; total comprado = soma das compras registradas.';
   }
 
   /* ------------------------------------------------------------- 1 e 9 */
