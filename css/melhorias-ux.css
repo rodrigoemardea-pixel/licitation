@@ -46,11 +46,16 @@ td.money,.em-value,.ef-value{white-space:nowrap;}
   color:var(--lb-danger)!important;
   font-weight:700;
 }
-.lb-negativo::after{
+/* O sufixo "prejuízo" só nos KPIs — nas células da tabela ele poluiria
+   cada valor negativo. */
+.em-value.lb-negativo::after,
+.ef-value.lb-negativo::after,
+.card-value.lb-negativo::after{
   content:" prejuízo";
   font-size:10px;font-weight:600;letter-spacing:.02em;
   text-transform:uppercase;opacity:.75;
 }
+td.money.lb-negativo::after{content:none;}
 
 /* ---- 9. Tabela: hover visível e linha zebra leve ---- */
 tbody tr:hover>td{background:var(--bg-surface-hover,#f4f7f5)!important;}
@@ -111,13 +116,20 @@ input::placeholder,textarea::placeholder{
 .modal .form-row,.lb-modal .form-row{display:flex;flex-wrap:wrap;gap:10px;}
 .modal .form-row>*{flex:1 1 180px;min-width:0;}
 
-/* ---- 6. Menu recolhido: vira trilho de ícones, não some ---- */
+/* ---- 6. Menu recolhido: vira trilho de ícones, não some ----
+   Causa do bug anterior: app.css aplica transform:translateX(-100%) ao
+   .tabs quando o body tem .sidebar-hidden — o trilho era desenhado, mas
+   fora da tela. Aqui o transform é anulado e o trilho fica visível. */
 body.sidebar-hidden .tabs{
   display:flex!important;flex-direction:column;
+  transform:none!important;left:8px!important;
   width:64px!important;min-width:64px!important;
-  padding:8px 6px!important;gap:4px;
+  padding:80px 6px 14px!important;gap:4px;
   overflow:visible!important;
 }
+body.sidebar-hidden .sidebar-toggle{left:72px!important;}
+body.sidebar-hidden header{left:84px!important;}
+body.sidebar-hidden .content{padding-left:84px!important;margin-left:0!important;}
 body.sidebar-hidden .tabs .lb-nav-section,
 body.sidebar-hidden .tabs .tab-badge,
 body.sidebar-hidden .tabs .sidebar-logout-btn span{
@@ -133,7 +145,6 @@ body.sidebar-hidden .tabs .sidebar-logout-btn{
   width:48px;height:48px;margin:0 auto;padding:0!important;
   display:flex!important;align-items:center;justify-content:center;font-size:0!important;
 }
-body.sidebar-hidden .content{margin-left:64px!important;}
 body.sidebar-hidden .sidebar-logout-wrap{margin-top:auto;}
 
 /* ---- 6. Sino com contador (o selo já existe no HTML; aqui só o estilo) ---- */
@@ -170,12 +181,53 @@ td.lb-empty-cell{color:var(--lb-muted);}
 
 /* ---- 1. Tooltips das métricas: rótulo com ajuda visível ---- */
 .lb-metric-help{
-  display:inline-block;margin-left:4px;cursor:help;
+  display:inline-block;margin-left:4px;cursor:help;position:relative;
   color:var(--lb-muted);font-weight:700;font-size:11px;
   border:1px solid var(--border-light,#e3e8ed);border-radius:50%;
   width:15px;height:15px;line-height:13px;text-align:center;vertical-align:middle;
 }
+.lb-metric-help:hover::after,
+.lb-metric-help:focus::after{
+  content:attr(data-tip);
+  position:absolute;left:50%;bottom:calc(100% + 8px);transform:translateX(-50%);
+  width:240px;white-space:normal;text-align:left;
+  background:#17231e;color:#fff;font-size:11px;font-weight:400;line-height:1.5;
+  padding:8px 10px;border-radius:8px;z-index:999;box-shadow:0 8px 24px rgba(0,0,0,.25);
+  pointer-events:none;
+}
 .em-label .lb-metric-help,.ef-label .lb-metric-help{margin-left:5px;}
+
+/* ---- Nota de encerramento manual indisponível (detalhe do contrato) ---- */
+.lb-encerrar-nota{
+  display:inline-flex;align-items:center;gap:6px;
+  font-size:11px;color:var(--lb-warn);font-weight:600;
+  padding:8px 10px;border:1px dashed var(--lb-warn);border-radius:8px;
+  background:var(--lb-warn-soft);max-width:340px;line-height:1.4;
+}
+
+/* ---- Gráfico mensal em Empenhos Finalizados ---- */
+.lb-monthly-card{
+  background:var(--bg-surface,#fff);border:1px solid var(--border-light,#e3e8ed);
+  border-radius:12px;padding:18px;margin:0 0 16px;
+}
+.lb-monthly-title{font-size:15px;font-weight:700;margin:0 0 4px;color:var(--text-primary,#17231e);}
+.lb-monthly-sub{font-size:11px;color:var(--lb-muted);margin:0 0 14px;}
+.lb-monthly-bars{display:flex;align-items:flex-end;gap:10px;min-height:150px;}
+.lb-monthly-col{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:6px;}
+.lb-monthly-vals{font-size:10px;color:var(--lb-muted);white-space:nowrap;font-variant-numeric:tabular-nums;}
+.lb-monthly-track{height:110px;width:100%;display:flex;align-items:flex-end;justify-content:center;gap:3px;border-bottom:1px solid var(--border-light,#e3e8ed);}
+.lb-monthly-bar{width:14px;border-radius:3px 3px 0 0;min-height:2px;}
+.lb-monthly-bar--rec{background:#2d6a4f;}
+.lb-monthly-bar--luc{background:#1d4d36;opacity:.45;}
+.lb-monthly-label{font-size:10px;color:var(--lb-muted);white-space:nowrap;}
+
+/* ---- Acabamento: cabeçalho de tabela fixo, foco visível, cartões ---- */
+.table-wrapper thead th{position:sticky;top:0;z-index:5;}
+tbody tr{transition:background .12s ease;}
+.lb-page-head{border-bottom:1px solid var(--border-light,#e3e8ed);}
+button:focus-visible,a:focus-visible,summary:focus-visible,input:focus-visible,select:focus-visible{
+  outline:3px solid var(--lb-brand);outline-offset:2px;
+}
 
 /* ---- 9. Feedback visual: toast com borda de confirmação ---- */
 .toast-container .toast{border-left:4px solid var(--lb-brand);}
