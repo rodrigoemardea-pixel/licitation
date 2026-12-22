@@ -490,10 +490,10 @@
       '<p class="lb-monthly-sub">Pela data de pagamento das compras · últimos 12 meses com pagamento · verde = recebido, escuro = lucro</p>' +
       '<div class="lb-monthly-bars">' + meses.map(function (m) {
         var p = m.split('-');
-        var rotulo = new Date(+p[0], +p[1] - 1, 1).toLocaleDateString('pt-BR', { month: 'short', year: '2-digit' });
+        var rotulo = p[1] + '/' + p[0].slice(2); var rotuloLongo = new Date(+p[0], +p[1] - 1, 1).toLocaleDateString('pt-BR', { month: 'short', year: '2-digit' });
         var hRec = Math.max(4, Math.round(porMes[m].rec / max * 100));
         var hLuc = Math.max(porMes[m].luc > 0 ? 4 : 0, Math.round(porMes[m].luc / max * 100));
-        return '<div class="lb-monthly-col" title="' + rotulo + ' — recebido ' + fmtCur(porMes[m].rec) + ' · lucro ' + fmtCur(porMes[m].luc) + '">' +
+        return '<div class="lb-monthly-col" title="' + rotuloLongo + ' — recebido ' + fmtCur(porMes[m].rec) + ' · lucro ' + fmtCur(porMes[m].luc) + '">' +
           '<div class="lb-monthly-vals"><span>' + fmtCur(porMes[m].rec) + '</span></div>' +
           '<div class="lb-monthly-track"><div class="lb-monthly-bar lb-monthly-bar--rec" style="height:' + hRec + '%"></div><div class="lb-monthly-bar lb-monthly-bar--luc" style="height:' + hLuc + '%"></div></div>' +
           '<div class="lb-monthly-label">' + rotulo + '</div></div>';

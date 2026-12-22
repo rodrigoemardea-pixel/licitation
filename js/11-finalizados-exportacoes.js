@@ -169,7 +169,7 @@ function renderFinalizadas() {
       '<td><div class="lb-cell-inline"><span class="lb-cell-truncate lb-cell-strong">' + (r.orgao||'—') + '</span>' + lbBadgeUF(r.estado) + '</div></td>' +
       '<td>' + lbBadgeAnalista(r.analista) + '</td>' +
       '<td>' + lbBadgeEmpresa(r.empresa) + '</td>' +
-      '<td class="mono money ' + (lucroRec < 0 ? 'lb-cell-value--danger' : 'lb-cell-value--success') + '">' + fmt(lucroRec) + '</td>' +
+      '<td class="mono money ' + (lucroRec < 0 ? 'lb-cell-value--danger' : 'lb-cell-value--success') + '">' + (lucroRec < 0 ? '<span style="color:#dc2626;font-weight:700;">' + fmt(lucroRec) + '</span>' : fmt(lucroRec)) + '</td>' +
       '<td class="mono lb-cell-sub" title="' + tituloEnc + '">' + dataEnc + '</td>' +
       '</tr>';
   }).join('');
@@ -406,7 +406,7 @@ function renderEmpFinalizados() {
           <td class="mono hi lb-cell-strong lb-cell-indent">${r.num||'—'}</td>
           <td></td>
           <td></td>
-          <td class="mono money ${lucroRec < 0 ? 'lb-cell-value--danger' : 'lb-cell-value--success'}">${fmt(lucroRec)}</td>
+          <td class="mono money ${lucroRec < 0 ? 'lb-cell-value--danger' : 'lb-cell-value--success'}">${lucroRec < 0 ? '<span style="color:#dc2626;font-weight:700;">' + fmt(lucroRec) + '</span>' : fmt(lucroRec)}</td>
           <td class="mono lb-cell-sub">${fmtD(dpagExib)}</td>
           </tr>`;
       }).join('');
@@ -431,7 +431,7 @@ function renderEmpFinalizados() {
         // CORREÇÃO (rodada 5): além do style inline, a classe
         // lb-cell-value--danger (app.css, !important) garante o vermelho
         // mesmo se o style for sobrescrito.
-        '<td class="mono money ' + (lucroRec < 0 ? 'lb-cell-value--danger' : 'lb-cell-value--success') + '" style="text-align:right;color:' + (lucroRec < 0 ? 'var(--danger)' : 'var(--success)') + ';font-weight:600;">' + fmt(lucroRec) + '</td>' +
+        '<td class="mono money ' + (lucroRec < 0 ? 'lb-cell-value--danger' : 'lb-cell-value--success') + '" style="text-align:right;color:' + (lucroRec < 0 ? 'var(--danger)' : 'var(--success)') + ';font-weight:600;">' + (lucroRec < 0 ? '<span style="color:#dc2626;font-weight:700;">' + fmt(lucroRec) + '</span>' : fmt(lucroRec)) + '</td>' +
         '<td class="mono" style="font-size:11px;color:var(--text-tertiary);">' + fmtD(dpagExib) + '</td>' +
         '</tr>';
     }).join('');

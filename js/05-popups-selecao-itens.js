@@ -859,7 +859,7 @@ function renderE(){
       // CORREÇÃO (rodada 5): classes lb-cell-value--* são definidas em
       // app.css (carregado de forma síncrona, com !important); lb-c-*
       // só existia em melhorias-ux.css. Mantido o style inline.
-      '<td class="money ' + (_vlLucro >= 0 ? 'lb-cell-value--success' : 'lb-cell-value--danger') + '"' + (_vlLucro < 0 ? ' style="color:var(--danger);font-weight:700;"' : '') + '>' + (_vlLucro !== 0 ? fmt(_vlLucro) : '—') + '</td>' +
+      '<td class="money ' + (_vlLucro >= 0 ? 'lb-cell-value--success' : 'lb-cell-value--danger') + '"' + (_vlLucro < 0 ? ' style="color:var(--danger);font-weight:700;"' : '') + '>' + (_vlLucro < 0 ? '<span style="color:#dc2626;font-weight:700;">' + fmt(_vlLucro) + '</span>' : (_vlLucro !== 0 ? fmt(_vlLucro) : '—')) + '</td>' +
       '<td class="money lb-c-warning">' + (_vlRec > 0 ? fmt(_vlRec) : '—') + '</td>' +
       '<td>' + diasBadge + '</td>' +
       '</tr>';

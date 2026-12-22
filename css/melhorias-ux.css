@@ -236,13 +236,13 @@ td.lb-empty-cell{color:var(--lb-muted);}
 .lb-monthly-col{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:6px;}
 .lb-monthly-vals{font-size:10px;color:var(--lb-muted);white-space:nowrap;font-variant-numeric:tabular-nums;}
 .lb-monthly-vals{overflow:hidden;text-overflow:ellipsis;max-width:100%;}
-@media (max-width:1000px){.lb-monthly-vals{display:none;}.lb-monthly-bars{gap:4px;}.lb-monthly-label{font-size:9px;white-space:normal;text-align:center;line-height:1.15;}}
+@media (max-width:1000px){.lb-monthly-vals{display:none;}.lb-monthly-bars{gap:4px;}.lb-monthly-label{font-size:9px;white-space:nowrap;}}
 @media (max-width:700px){.lb-monthly-bar{width:10px;}.lb-monthly-track{gap:2px;}}
 .lb-monthly-track{height:110px;width:100%;display:flex;align-items:flex-end;justify-content:center;gap:3px;border-bottom:1px solid var(--border-light,#e3e8ed);}
 .lb-monthly-bar{width:14px;border-radius:3px 3px 0 0;min-height:2px;}
 .lb-monthly-bar--rec{background:#2d6a4f;}
 .lb-monthly-bar--luc{background:#1d4d36;opacity:.45;}
-.lb-monthly-label{font-size:10px;color:var(--lb-muted);white-space:nowrap;}
+.lb-monthly-label{font-size:10px;color:var(--lb-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;text-align:center;}
 
 /* ---- Acabamento: cabeçalho de tabela fixo, foco visível, cartões ---- */
 .table-wrapper thead th{position:sticky;top:0;z-index:5;}
