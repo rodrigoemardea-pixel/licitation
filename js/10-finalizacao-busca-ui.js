@@ -1,9 +1,53 @@
 // ========== DISPUTAS FINALIZADAS ==========
+// Encerramento manual de contrato vencido (regra do usuário, 22/12/2026):
+// SÓ pode ser encerrado manualmente se NÃO houver empenho pendente
+// vinculado. Com empenho pendente, o botão nem aparece (lista e detalhe).
+// Contratos sem nenhum empenho também podem ser encerrados por aqui — é
+// o caso que antes ficava preso em "Ativos" para sempre, pois a
+// finalização automática exige empenho pago. A data de encerramento é a
+// data informada no formulário (padrão: último pagamento, se houver, ou
+// a data local de hoje). Empenhos já pagos não são alterados.
+function encerrarContratoManual(id) {
+  const d = DB.disputas.find(x => x.id === id);
+  if (!d) return;
+  const checagem = (typeof LB_podeEncerrarManual === 'function')
+    ? LB_podeEncerrarManual(d) : { pode: !d.finalizada, motivo: '' };
+  if (!checagem.pode) { toast(checagem.motivo || 'Este contrato não pode ser encerrado manualmente.', 'error'); return; }
+  const ultimo = (typeof LB_ultimoPagamentoContrato === 'function') ? LB_ultimoPagamentoContrato(id) : '';
+  const hoje = (typeof LB_hojeLocal === 'function') ? LB_hojeLocal() : new Date().toISOString().slice(0, 10);
+  const emps = (typeof _empenhosDaDisputa === 'function') ? _empenhosDaDisputa(id) : [];
+  const resumo = emps.length
+    ? 'O contrato tem ' + emps.length + ' empenho(s) vinculado(s), todos pagos/finalizados — nenhum será alterado.'
+    : 'O contrato não tem nenhum empenho vinculado.';
+  _confirmarAcao({icon:'✅', titulo:'Encerrar contrato manualmente', msg:
+    'Encerrar o contrato <strong>' + (d.orgao || id) + '</strong>?<br>Ele será movido para <strong>Contratos Finalizados</strong> e deixará de aparecer como vencido.<br><br>' + resumo +
+    '<br><br><label style="display:block;font-size:12px;font-weight:600;margin-bottom:4px;">Data de encerramento</label>' +
+    '<input type="date" id="lb-encerrar-data" value="' + (ultimo || hoje) + '" style="width:100%;padding:9px;border:1px solid var(--border-light);border-radius:8px;">' +
+    '<div style="font-size:11px;color:var(--text-tertiary);margin-top:4px;">Padrão: data do último pagamento' + (ultimo ? ' (' + ultimo.split('-').reverse().join('/') + ')' : ' — nenhum pagamento registrado, data de hoje') + '.</div>' +
+    '<label style="display:block;font-size:12px;font-weight:600;margin:12px 0 4px;">Motivo (opcional)</label>' +
+    '<input type="text" id="lb-encerrar-motivo" placeholder="Ex.: vigência encerrada sem empenho" style="width:100%;padding:9px;border:1px solid var(--border-light);border-radius:8px;">',
+    btnLabel:'✅ Encerrar contrato', btnClass:'btn-success', onConfirm: () => {
+      const dataEl = document.getElementById('lb-encerrar-data');
+      const motivoEl = document.getElementById('lb-encerrar-motivo');
+      const dataEnc = (dataEl && dataEl.value) || ultimo || hoje;
+      d.finalizada = true; d.finalizadaAuto = false;
+      d.dataFinalizacao = dataEnc;
+      d.encerramentoManual = true;
+      d.motivoEncerramento = motivoEl ? motivoEl.value.trim() : '';
+      d.dataEncerramentoManual = dataEnc;
+      save('disputas', DB.disputas);
+      if (typeof fecharPopup === 'function') fecharPopup('disputa');
+      renderActive(); toast('Contrato encerrado manualmente! ✅', 'success');
+    }}); return;
+}
+
 function finalizarDisputa(id) {
   const d = DB.disputas.find(x => x.id === id);
   if (!d) return;
   _confirmarAcao({icon:'✅', titulo:'Finalizar contrato', msg:`Finalizar o contrato <strong>${d.orgao||id}</strong>?<br>Ela será movida para a aba Finalizadas.`, btnLabel:'✅ Finalizar', btnClass:'btn-success', onConfirm: () => {
-    d.finalizada = true; d.finalizadaAuto = false; d.dataFinalizacao = new Date().toISOString().slice(0,10);
+    const enc = (typeof LB_dataEncerramentoContrato === 'function') ? LB_dataEncerramentoContrato(id) : null;
+    d.finalizada = true; d.finalizadaAuto = false;
+    d.dataFinalizacao = (enc && enc.iso) || d.dataFinalizacao || ((typeof LB_hojeLocal === 'function') ? LB_hojeLocal() : new Date().toISOString().slice(0,10));
     save('disputas', DB.disputas); renderActive(); toast('Contrato finalizado! ✅', 'success');
   }}); return;
 }

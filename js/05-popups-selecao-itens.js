@@ -5,6 +5,7 @@ function abrirPopupDisputa(id) {
   const { imp, luc, pct } = dVals(r);
   const contrato = getValorContrato(r);
   const lotes = getLotesComSaldo(id);
+  // Deduplica por id: mesmo empenho não aparece duas vezes no detalhe.
   const emps = _empenhosDaDisputa(id);
 
   // Lucro realizado = soma do lucro das compras que têm data de pagamento preenchida
@@ -186,6 +187,34 @@ function abrirPopupDisputa(id) {
       reabrirBtn.onclick = () => { fecharPopup('disputa'); reabrirDisputa(id); };
     } else {
       reabrirBtn.style.display = 'none';
+    }
+  }
+  // Botão "Encerrar contrato" — SÓ para contrato vencido SEM empenho
+  // pendente (regra do usuário). Com empenho pendente o botão NÃO aparece;
+  // em vez dele, uma nota explica por que não dá para encerrar.
+  const encerrarBtn = g('popup-d-encerrar-btn');
+  const notaExistente = document.getElementById('lb-encerrar-nota');
+  if (notaExistente) notaExistente.remove();
+  if (encerrarBtn) {
+    const checagem = (typeof LB_podeEncerrarManual === 'function') ? LB_podeEncerrarManual(r) : { pode: false, motivo: '' };
+    if (checagem.pode) {
+      encerrarBtn.style.display = '';
+      encerrarBtn.onclick = () => encerrarContratoManual(id);
+      encerrarBtn.title = 'Encerrar este contrato vencido e movê-lo para Contratos Finalizados.';
+    } else {
+      encerrarBtn.style.display = 'none';
+      encerrarBtn.onclick = null;
+      if (!r.finalizada && (typeof LB_contratoVencido === 'function') && LB_contratoVencido(r) && checagem.motivo) {
+        const actions = encerrarBtn.parentElement;
+        if (actions) {
+          const nota = document.createElement('span');
+          nota.id = 'lb-encerrar-nota';
+          nota.className = 'lb-encerrar-nota';
+          nota.title = checagem.motivo;
+          nota.textContent = 'Encerramento manual indisponível: há empenho(s) pendente(s) sem pagamento.';
+          actions.insertBefore(nota, encerrarBtn);
+        }
+      }
     }
   }
   // Botão excluir — só aparece em contratos ATIVOS (não finalizados) SEM empenho vinculado
@@ -538,7 +567,7 @@ function renderD(){
         const diasVenc = Math.floor((vencDate - new Date()) / 86400000);
         if (diasVenc < 0) {
           rowStyle = 'cursor:pointer;border-left:4px solid var(--danger);background:rgba(239,68,68,0.04);';
-          contratoAlerta = '<span style="display:inline-flex;align-items:center;gap:3px;background:var(--danger-soft);color:var(--danger);border-radius:10px;padding:1px 7px;font-size:9px;font-weight:700;margin-left:5px;">🔴 CONTRATO VENCIDO</span>';
+          contratoAlerta = '<span class="lb-seal-vencido" style="display:inline-flex;align-items:center;gap:3px;background:var(--danger-soft);color:var(--danger);border-radius:10px;padding:1px 7px;font-size:9px;font-weight:700;margin-left:5px;white-space:normal;max-width:190px;line-height:1.3;flex:0 0 auto;">🔴 CONTRATO VENCIDO</span>';
         } else if (diasVenc <= 15) {
           rowStyle = 'cursor:pointer;border-left:4px solid var(--warning);background:rgba(245,158,11,0.05);';
           contratoAlerta = '<span style="display:inline-flex;align-items:center;gap:3px;background:var(--warning-soft);color:var(--warning);border-radius:10px;padding:1px 7px;font-size:9px;font-weight:700;margin-left:5px;"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg> Vence em ' + diasVenc + 'd</span>';
@@ -567,7 +596,7 @@ function renderD(){
         '<span class="inline-edit-trigger" onclick="inlineEditDate(\'' + r.id + '\',\'disputas\')">✏️</span>' +
       '</td>' +
       '<td style="max-width:250px;padding-top:5px;padding-bottom:5px;">' +
-        '<div style="display:flex;align-items:center;gap:6px;min-width:0;white-space:nowrap;">' +
+        '<div style="display:flex;align-items:center;gap:6px;min-width:0;white-space:normal;flex-wrap:wrap;">' +
           '<span style="font-weight:600;font-size:12px;line-height:1.15;overflow:hidden;text-overflow:ellipsis;" title="' + (r.orgao||'') + '">' + (r.orgao||'—') + '</span>' +
           '<span class="estado-badge" style="font-size:9px;flex:0 0 auto;">' + (r.estado||'—') + '</span>' +
           contratoAlerta + empBadge +
@@ -827,7 +856,10 @@ function renderE(){
       '<td style="max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;">' + (r.orgao||'—') + '</td>' +
       '<td><span class="badge ' + (_badgeClass(r.analista)) + '" style="font-size:10px;">' + (r.analista||'—') + '</span></td>' +
       '<td class="money lb-c-accent">' + fmt(r.vem||0) + '</td>' +
-      '<td class="money ' + (_vlLucro >= 0 ? 'lb-c-success' : 'lb-c-danger') + '">' + (_vlLucro !== 0 ? fmt(_vlLucro) : '—') + '</td>' +
+      // CORREÇÃO (rodada 5): classes lb-cell-value--* são definidas em
+      // app.css (carregado de forma síncrona, com !important); lb-c-*
+      // só existia em melhorias-ux.css. Mantido o style inline.
+      '<td class="money ' + (_vlLucro >= 0 ? 'lb-cell-value--success' : 'lb-cell-value--danger') + '"' + (_vlLucro < 0 ? ' style="color:var(--danger);font-weight:700;"' : '') + '>' + (_vlLucro < 0 ? '<span style="color:#dc2626;font-weight:700;">' + fmt(_vlLucro) + '</span>' : (_vlLucro !== 0 ? fmt(_vlLucro) : '—')) + '</td>' +
       '<td class="money lb-c-warning">' + (_vlRec > 0 ? fmt(_vlRec) : '—') + '</td>' +
       '<td>' + diasBadge + '</td>' +
       '</tr>';
@@ -879,20 +911,24 @@ function sumE(){
   const tfRowE = document.getElementById('tfoot-empenhos-row');
   if (tfRowE && a.length > 0) {
     const totalValorEmpenhoTela = a.reduce((s, r) => s + (r.vem || 0), 0);
+    // CORREÇÃO (22/12/2026): empenho sem compras soma R$ 0,00 em TODOS os
+    // totais do rodapé — antes, sem compras, o rodapé usava eVals(r)
+    // (valor estimado do empenho), inflando Total comprado, Lucro e
+    // A receber em relação aos KPIs, que só somam compras registradas.
+    // É a origem da divergência A receber KPI R$ 11.604,74 x rodapé
+    // R$ 24.307,44: a diferença era a soma dos valores estimados dos
+    // empenhos sem nenhuma compra.
     const totalValorCompraTela = a.reduce((s, r) => {
       const compras = r.compras || [];
-      const vals = eVals(r);
-      return s + (compras.length ? compras.reduce((ss, c) => ss + (c.vtotal || 0), 0) : vals.tot);
+      return s + (compras.length ? compras.reduce((ss, c) => ss + (c.vtotal || 0), 0) : 0);
     }, 0);
     const totalLucroTela = a.reduce((s, r) => {
       const compras = r.compras || [];
-      const vals = eVals(r);
-      return s + (compras.length ? compras.reduce((ss, c) => ss + (c.luc || 0), 0) : vals.luc);
+      return s + (compras.length ? compras.reduce((ss, c) => ss + (c.luc || 0), 0) : 0);
     }, 0);
     const totalAReceberTela = a.reduce((s, r) => {
       const compras = r.compras || [];
-      const vals = eVals(r);
-      return s + (compras.length ? compras.filter(c => !c.dpag || c.dpag === '').reduce((ss, c) => ss + (c.rec || 0), 0) : vals.rec);
+      return s + (compras.length ? compras.filter(c => !c.dpag || c.dpag === '').reduce((ss, c) => ss + (c.rec || 0), 0) : 0);
     }, 0);
 
     tfRowE.style.display = '';
@@ -919,3 +955,4 @@ function sumE(){
     tfRowE.innerHTML = '';
   }
 }
+

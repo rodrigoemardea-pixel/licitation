@@ -53,7 +53,7 @@ function calcFiltrarDisputas() {
         <span style="font-size:11px;padding:2px 10px;border-radius:12px;background:${cor}18;color:${cor};font-weight:700;flex-shrink:0;">${d.empresa}</span>
       </div>
       <div style="padding:8px 14px 12px;display:flex;gap:16px;background:var(--bg-surface-soft);border-top:1px solid var(--border-light);font-size:11px;flex-wrap:wrap;">
-        <span style="color:var(--text-tertiary);">📦 <strong style="color:var(--text-primary);">${totalItens}</strong> iten(s)</span>
+        <span style="color:var(--text-tertiary);">📦 <strong style="color:var(--text-primary);">${totalItens}</strong> item(ns)</span>
         <span style="color:var(--text-tertiary);">💰 <strong style="color:var(--accent);">${fmt(vlContrato)}</strong></span>
         <span style="color:var(--text-tertiary);">🛒 <strong style="color:var(--warning);">${fmt(compraPrev)}</strong> prev.</span>
         <span style="color:var(--text-tertiary);">📈 <strong style="color:var(--success);">${fmt(lucroPrev)}</strong> lucro prev.</span>

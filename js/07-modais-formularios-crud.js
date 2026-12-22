@@ -79,7 +79,9 @@ function _restoreTab() {
     if (pane) pane.classList.add('active');
   }
 }
-const today=()=>new Date().toISOString().slice(0,10);
+// Data local (não UTC): toISOString() é UTC e, após as 21h no Brasil,
+// devolve o dia seguinte — origem de datas de finalização "futuras".
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');};
 
 function novoEmpenhoParaDisputa(disputaId) {
   fecharPopup('disputa');

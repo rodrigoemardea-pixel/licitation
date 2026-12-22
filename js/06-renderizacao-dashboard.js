@@ -12,7 +12,7 @@ function reconciliarFinalizacoes() {
       });
       if (qtdOk && !e.finalizado) {
         e.finalizado = true;
-        e.dataFinalizacao = e.dataFinalizacao || new Date().toISOString().slice(0,10);
+        e.dataFinalizacao = e.dataFinalizacao || ((typeof LB_hojeLocal === 'function') ? LB_hojeLocal() : new Date().toISOString().slice(0,10));
       }
     }
   });
@@ -109,14 +109,20 @@ function verificarAlertas() {
   if (bannerContrato && txtContrato) {
     if (contratosVencendo.length > 0) {
       bannerContrato.style.display = 'flex';
+      // CORREÇÃO (rodada 3): o parse anterior só entendia DD/MM/AAAA
+      // (parts[2]+'-'+parts[1]+'-'+parts[0]); com vencimento ISO
+      // ("2026-12-09") parts[2] era undefined, a data ficava inválida e
+      // vencidos.length era sempre 0 — por isso o alerta só dizia
+      // "7 contrato(s) vencendo nos próximos 60 dias" mesmo com
+      // vencidos na lista. Agora ISO e DD/MM/AAAA são tratados.
       const vencidos = contratosVencendo.filter(d => {
-        const parts = d.contratoVencimento.split('/');
-        const venc = new Date(parts[2]+'-'+parts[1]+'-'+parts[0]+'T12:00');
-        return venc < hoje;
+        const vs = d.contratoVencimento;
+        let venc;
+        if (vs.includes('/')) { const p = vs.split('/'); venc = new Date(p[2] + '-' + p[1] + '-' + p[0] + 'T12:00'); }
+        else { venc = new Date(vs + 'T12:00'); }
+        return !isNaN(venc.getTime()) && venc < hoje;
       });
-      txtContrato.textContent = vencidos.length > 0
-        ? `${vencidos.length} contrato(s) VENCIDO(S) e ${contratosVencendo.length - vencidos.length} vencendo em breve`
-        : `${contratosVencendo.length} contrato(s) vencendo nos próximos 60 dias`;
+      txtContrato.textContent = `${vencidos.length} contrato(s) vencido(s) · ${contratosVencendo.length - vencidos.length} vencendo em até 60 dias`;
     } else {
       bannerContrato.style.display = 'none';
     }

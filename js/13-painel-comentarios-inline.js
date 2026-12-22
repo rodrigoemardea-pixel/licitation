@@ -342,7 +342,7 @@ function commitInlineStatus(id, tipo, newVal, el) {
 
   if (tipo === 'disputas') {
     r.kanbanStatus = newVal;
-    if (newVal === 'finalizada') { r.finalizada = true; r.dataFinalizacao = r.dataFinalizacao || new Date().toISOString().slice(0,10); }
+    if (newVal === 'finalizada') { r.finalizada = true; r.dataFinalizacao = r.dataFinalizacao || ((typeof LB_dataEncerramentoContrato === 'function' && LB_dataEncerramentoContrato(r.id).iso) || ((typeof LB_hojeLocal === 'function') ? LB_hojeLocal() : new Date().toISOString().slice(0,10))); }
     else { r.finalizada = false; }
     upsert('disputas', DB.disputas);
   }

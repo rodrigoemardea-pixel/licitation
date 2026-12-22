@@ -155,13 +155,22 @@ function renderFinalizadas() {
   }
    tb.innerHTML = rows.map((r) => {
     const lucroRec = _lucroRecebidoContratoFinalizado(r);
+    // Data de encerramento pela regra do usuário: data do último
+    // pagamento de empenho vinculado. Sem nenhum pagamento, mostra
+    // "a confirmar" com o motivo — nunca uma data inventada.
+    const enc = (typeof LB_dataEncerramentoContrato === 'function') ? LB_dataEncerramentoContrato(r.id) : null;
+    const dataEnc = enc && enc.iso ? fmtD(enc.iso)
+      : '<span class="lb-data-futura" title="Sem nenhum pagamento registrado para este contrato, por isso não há data de encerramento calculada. Informe a data ao encerrar manualmente ou registre o pagamento.">a confirmar</span>';
+    const tituloEnc = enc && enc.iso
+      ? (enc.origem === 'ultimo-pagamento' ? 'Encerramento: data do último pagamento de empenho vinculado.' : 'Encerramento: data registrada no contrato.')
+      : 'Sem pagamento registrado.';
     return '<tr class="lb-row" onclick="abrirPopupDisputa(\'' + r.id + '\')">' +
       '<td class="mono">' + fmtD(r.data) + '</td>' +
       '<td><div class="lb-cell-inline"><span class="lb-cell-truncate lb-cell-strong">' + (r.orgao||'—') + '</span>' + lbBadgeUF(r.estado) + '</div></td>' +
       '<td>' + lbBadgeAnalista(r.analista) + '</td>' +
       '<td>' + lbBadgeEmpresa(r.empresa) + '</td>' +
-      '<td class="mono money lb-cell-value--success">' + fmt(lucroRec) + '</td>' +
-      '<td class="mono lb-cell-sub">' + fmtD(r.dataFinalizacao) + '</td>' +
+      '<td class="mono money ' + (lucroRec < 0 ? 'lb-cell-value--danger' : 'lb-cell-value--success') + '">' + (lucroRec < 0 ? '<span style="color:#dc2626;font-weight:700;">' + fmt(lucroRec) + '</span>' : fmt(lucroRec)) + '</td>' +
+      '<td class="mono lb-cell-sub" title="' + tituloEnc + '">' + dataEnc + '</td>' +
       '</tr>';
   }).join('');
   sumFinalizadas(todasFinalizadas);
@@ -188,7 +197,7 @@ function sumFinalizadas(rows) {
 function _doFinalizarEmpenho(id) {
   const e = DB.empenhos.find(x => x.id === id); if (!e) return;
   e.finalizado = true; e._manualFinalizado = true;
-  e.dataFinalizacao = e.dataFinalizacao || new Date().toISOString().slice(0,10);
+  e.dataFinalizacao = e.dataFinalizacao || ((typeof LB_hojeLocal === 'function') ? LB_hojeLocal() : new Date().toISOString().slice(0,10));
   if (e.disputaId) verificarAutoFinalizarDisputa(e.disputaId);
   save('empenhos', DB.empenhos); renderActive(); toast('Empenho finalizado! ✅', 'success');
 }
@@ -397,7 +406,7 @@ function renderEmpFinalizados() {
           <td class="mono hi lb-cell-strong lb-cell-indent">${r.num||'—'}</td>
           <td></td>
           <td></td>
-          <td class="mono money lb-cell-value--success">${fmt(lucroRec)}</td>
+          <td class="mono money ${lucroRec < 0 ? 'lb-cell-value--danger' : 'lb-cell-value--success'}">${lucroRec < 0 ? '<span style="color:#dc2626;font-weight:700;">' + fmt(lucroRec) + '</span>' : fmt(lucroRec)}</td>
           <td class="mono lb-cell-sub">${fmtD(dpagExib)}</td>
           </tr>`;
       }).join('');
@@ -419,7 +428,10 @@ function renderEmpFinalizados() {
         '<td style="font-size:12px;">' + (r.orgao||'—') + '</td>' +
         '<td><span class="badge ' + (_badgeClass(r.analista)) + '" style="font-size:10px;">' + (r.analista||'—') + '</span></td>' +
         
-        '<td class="mono money" style="text-align:right;color:var(--success);font-weight:600;">' + fmt(lucroRec) + '</td>' +
+        // CORREÇÃO (rodada 5): além do style inline, a classe
+        // lb-cell-value--danger (app.css, !important) garante o vermelho
+        // mesmo se o style for sobrescrito.
+        '<td class="mono money ' + (lucroRec < 0 ? 'lb-cell-value--danger' : 'lb-cell-value--success') + '" style="text-align:right;color:' + (lucroRec < 0 ? 'var(--danger)' : 'var(--success)') + ';font-weight:600;">' + (lucroRec < 0 ? '<span style="color:#dc2626;font-weight:700;">' + fmt(lucroRec) + '</span>' : fmt(lucroRec)) + '</td>' +
         '<td class="mono" style="font-size:11px;color:var(--text-tertiary);">' + fmtD(dpagExib) + '</td>' +
         '</tr>';
     }).join('');
@@ -672,4 +684,5 @@ function novoEmpenhoComItem(disputaId, loteId) {
     }
   }, 120);
 }
+
 
