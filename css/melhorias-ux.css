@@ -42,10 +42,13 @@ td.money,.em-value,.ef-value{white-space:nowrap;}
 .money.lb-negativo,
 .em-value.lb-negativo,
 .ef-value.lb-negativo,
-.card-value.lb-negativo{
+.card-value.lb-negativo,
+td.lb-negativo,
+td.lb-negativo *{
   color:var(--lb-danger)!important;
   font-weight:700;
 }
+td.money.lb-negativo{color:var(--lb-danger)!important;font-weight:700;}
 /* O sufixo "prejuízo" só nos KPIs — nas células da tabela ele poluiria
    cada valor negativo. */
 .em-value.lb-negativo::after,
@@ -124,16 +127,33 @@ body.sidebar-hidden .tabs{
   display:flex!important;flex-direction:column;
   transform:none!important;left:8px!important;
   width:64px!important;min-width:64px!important;
-  padding:80px 6px 14px!important;gap:4px;
-  overflow:visible!important;
+  padding:10px 6px 14px!important;gap:4px;
+  overflow-y:auto!important;overflow-x:hidden!important;
+  pointer-events:auto!important;z-index:501!important;
 }
-body.sidebar-hidden .sidebar-toggle{left:72px!important;}
+body.sidebar-hidden .tabs::before,
+body.sidebar-hidden .tabs::after{
+  display:none!important;content:none!important;
+}
+body.sidebar-hidden .tabs .tab-btn,
+body.sidebar-hidden .tabs .sidebar-logout-btn{
+  pointer-events:auto!important;position:relative;
+}
+body.sidebar-hidden .sidebar-toggle{left:72px!important;pointer-events:auto!important;}
 body.sidebar-hidden header{left:84px!important;}
 body.sidebar-hidden .content{padding-left:84px!important;margin-left:0!important;}
 body.sidebar-hidden .tabs .lb-nav-section,
-body.sidebar-hidden .tabs .tab-badge,
 body.sidebar-hidden .tabs .sidebar-logout-btn span{
   display:none!important;
+}
+/* Selo vira mini-pílula no canto do ícone (antes era display:none e, no
+   teste, as contagens viravam "0" no trilho). */
+body.sidebar-hidden .tabs .tab-badge{
+  display:inline-flex!important;position:absolute;top:2px;right:2px;
+  margin:0!important;min-width:14px;height:14px;padding:0 3px;
+  font-size:8px;line-height:14px;font-weight:700;text-align:center;
+  border-radius:999px;background:#52b788!important;color:#06281a!important;
+  box-shadow:0 0 0 2px #10271d;z-index:2;
 }
 body.sidebar-hidden .tabs .tab-btn{
   width:48px;height:48px;margin:0 auto;padding:0!important;
