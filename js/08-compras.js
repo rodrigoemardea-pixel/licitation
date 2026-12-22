@@ -314,7 +314,7 @@ function saveCompra() {
   if (empenhoEstaPago(emp)) {
     if (!emp.finalizado) {
       emp.finalizado = true;
-      emp.dataFinalizacao = emp.dataFinalizacao || new Date().toISOString().slice(0,10);
+      emp.dataFinalizacao = emp.dataFinalizacao || ((typeof LB_hojeLocal === 'function') ? LB_hojeLocal() : new Date().toISOString().slice(0,10));
     }
   } else {
     // Se removeu pagamento, reabre automaticamente
