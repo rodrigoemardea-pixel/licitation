@@ -56,3 +56,37 @@ function install(){protectMl();protectIntegrity();}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',install);else install();
 let n=0,t=setInterval(()=>{install();if(++n>=20)clearInterval(t)},250);
 })();
+
+/* ==========================================================================
+   Melhorias UX Profissional (branch melhorias-ux-profissional).
+   Carrega a camada 47 (js/47-melhorias-ux-profissional.js) e seu CSS
+   (css/melhorias-ux.css). A camada 47 é só apresentação/correções de
+   exibição: não altera fórmulas, persistência nem dados. Se os arquivos
+   não existirem (ex.: branch sem eles), nada acontece.
+   ========================================================================== */
+(function () {
+  'use strict';
+  if (window.__lbMelhoriasUXLoader) return;
+  window.__lbMelhoriasUXLoader = true;
+  function loadCSS(href) {
+    if (document.querySelector('link[href*="melhorias-ux.css"]')) return;
+    var l = document.createElement('link');
+    l.rel = 'stylesheet';
+    l.href = href;
+    document.head.appendChild(l);
+  }
+  function loadJS(src) {
+    if (document.querySelector('script[src*="47-melhorias-ux-profissional.js"]')) return;
+    var s = document.createElement('script');
+    s.src = src;
+    s.defer = true;
+    document.body.appendChild(s);
+  }
+  function install() {
+    loadCSS('./css/melhorias-ux.css');
+    loadJS('./js/47-melhorias-ux-profissional.js');
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', install);
+  else install();
+})();
+
