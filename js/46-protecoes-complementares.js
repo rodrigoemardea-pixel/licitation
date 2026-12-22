@@ -88,8 +88,8 @@ let n=0,t=setInterval(()=>{install();if(++n>=20)clearInterval(t)},250);
   function install() {
     // CORREÇÃO (rodada 5): versão no query (?v=) para o navegador não
     // servir cópia em cache da camada 47/CSS de deploys anteriores.
-    loadCSS('./css/melhorias-ux.css?v=20261222-r5');
-    loadJS('./js/47-melhorias-ux-profissional.js?v=20261222-r5');
+    loadCSS('./css/melhorias-ux.css?v=20261222-r6');
+    loadJS('./js/47-melhorias-ux-profissional.js?v=20261222-r6');
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', install);
   else install();

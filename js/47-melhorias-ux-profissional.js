@@ -137,58 +137,29 @@
 
   /* Confere e, se preciso, corrige o rodapé de Empenhos Pendentes para usar
      exatamente a mesma base dos KPIs. Roda depois de cada renderE(). */
+  /* Confere o rodapé de Empenhos Pendentes SEM reescrevê-lo a partir das
+     linhas do DOM (rodada 6): a reescrita por DOM era a causa da regressão
+     do "A receber" — a 1ª linha (empenho 3530/2026) não resolvia no lookup
+     porNum e somava R$ 0,00, deixando o rodapé = KPI − 1ª linha. Fonte
+     única dos totais agora: sumE (js/05) + table() (js/29), mesma base dos
+     KPIs. Aqui ficam só títulos/tooltips, o renome do cabeçalho de lucro
+     e o texto da nota. */
   function conferirTotaisEmpenhos() {
     var pane = $('tab-empenhos');
-    if (!pane || typeof DB === 'undefined' || !DB.empenhos) return;
-    var linhas = $$('#tbody-empenhos > tr').filter(function (tr) { return tr.cells.length >= 8; });
-    if (!linhas.length) return;
-    var porNum = {};
-    DB.empenhos.forEach(function (e) { porNum[String(e.num)] = e; });
-    var totalComprado = 0, lucroEmpenhado = 0, lucroTotal = 0, aReceber = 0, totalEmpenhado = 0;
-    linhas.forEach(function (tr) {
-      var num = (tr.cells[1] && tr.cells[1].textContent || '').trim();
-      var e = porNum[num];
-      if (!e) return;
-      var compras = e.compras || [];
-      var comprado = compras.reduce(function (s, c) { return s + (Number(c.vtotal) || 0); }, 0);
-      totalComprado += comprado;
-      lucroTotal += compras.reduce(function (s, c) { return s + lucroCompra(c); }, 0);
-      lucroEmpenhado += comprasSemPagamento(e).reduce(function (s, c) { return s + lucroCompra(c); }, 0);
-      aReceber += comprasSemPagamento(e).reduce(function (s, c) { return s + (Number(c.rec) || 0); }, 0);
-      totalEmpenhado += Number(e.vem) || Number(e.vunit) * Number(e.qtd) || 0;
-    });
-    var ids = { 'tfoot-e-compra': totalComprado, 'tfoot-e-lucro': lucroEmpenhado, 'tfoot-e-areceber': aReceber };
-    Object.keys(ids).forEach(function (id) {
+    if (!pane) return;
+    var titles = {
+      'tfoot-e-compra': 'Total comprado: soma das compras registradas; sem compras soma R$ 0,00.',
+      'tfoot-e-lucro': 'Lucro empenhado: apenas compras sem pagamento (mesma base do KPI).',
+      'tfoot-e-areceber': 'A receber: soma do valor a receber (rec) das compras ainda sem pagamento. Empenho sem compras soma R$ 0,00 — mesma base do KPI "A receber".'
+    };
+    Object.keys(titles).forEach(function (id) {
       var cel = $(id);
-      if (!cel || typeof fmt !== 'function') return;
-      var esperado = fmt(ids[id]);
-      if (cel.textContent.trim() !== esperado) cel.textContent = esperado;
-      cel.title = id === 'tfoot-e-lucro'
-        ? 'Lucro empenhado: apenas compras sem pagamento (mesma base do KPI).'
-        : id === 'tfoot-e-areceber'
-        ? 'A receber: soma do valor a receber (rec) das compras ainda sem pagamento. Empenho sem compras soma R$ 0,00 — mesma base do KPI "A receber".'
-        : 'Total comprado: soma das compras registradas; sem compras soma R$ 0,00.';
+      if (cel) cel.title = titles[id];
     });
     var vem = $('tfoot-e-vem');
     if (vem) vem.title = 'Total empenhado: soma dos valores dos empenhos filtrados.';
     var tf = $('tfoot-empenhos-row');
     if (tf) tf.title = 'Totais dos resultados filtrados, na mesma base dos indicadores acima. Lucro empenhado e A receber = apenas compras sem pagamento; total comprado = apenas compras registradas; empenho sem compras soma R$ 0,00 em todos os totais.';
-    // Por linha: a coluna "Total comprado" também herdava o valor do empenho
-    // (eVals.tot) quando não havia compras; corrige para a soma das compras.
-    var head = $$('#tab-empenhos thead th');
-    var idxCompra = -1;
-    head.forEach(function (th, i) { if ((th.textContent || '').trim() === 'Total comprado') idxCompra = i; });
-    if (idxCompra >= 0 && typeof fmt === 'function') {
-      linhas.forEach(function (tr) {
-        var num = (tr.cells[1] && tr.cells[1].textContent || '').trim();
-        var e = porNum[num];
-        if (!e || !tr.cells[idxCompra]) return;
-        var comprado = (e.compras || []).reduce(function (s, c) { return s + (Number(c.vtotal) || 0); }, 0);
-        var cel = tr.cells[idxCompra];
-        if (cel.textContent.trim() !== fmt(comprado)) cel.textContent = fmt(comprado);
-        cel.title = 'Soma das compras registradas; empenho sem compras soma R$ 0,00.';
-      });
-    }
     // Cabeçalho da coluna de lucro: deixa explícita a base (sem pagamento).
     var thLucro = $('sort-empenhos-lucroCompras');
     if (thLucro && thLucro.textContent.trim() === 'Lucro das compras') {
