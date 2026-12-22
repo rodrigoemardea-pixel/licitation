@@ -12,7 +12,7 @@ function reconciliarFinalizacoes() {
       });
       if (qtdOk && !e.finalizado) {
         e.finalizado = true;
-        e.dataFinalizacao = e.dataFinalizacao || new Date().toISOString().slice(0,10);
+        e.dataFinalizacao = e.dataFinalizacao || ((typeof LB_hojeLocal === 'function') ? LB_hojeLocal() : new Date().toISOString().slice(0,10));
       }
     }
   });
