@@ -139,14 +139,14 @@
      exatamente a mesma base dos KPIs. Roda depois de cada renderE(). */
   function conferirTotaisEmpenhos() {
     var pane = $('tab-empenhos');
-    if (!pane || typeof window.DB === 'undefined' || !DB.empenhos) return;
+    if (!pane || typeof DB === 'undefined' || !DB.empenhos) return;
     var linhas = $$('#tbody-empenhos > tr').filter(function (tr) { return tr.cells.length >= 8; });
     if (!linhas.length) return;
     var porNum = {};
     DB.empenhos.forEach(function (e) { porNum[String(e.num)] = e; });
     var totalComprado = 0, lucroEmpenhado = 0, lucroTotal = 0, aReceber = 0, totalEmpenhado = 0;
     linhas.forEach(function (tr) {
-      var num = (tr.cells[0] && tr.cells[0].textContent || '').trim();
+      var num = (tr.cells[1] && tr.cells[1].textContent || '').trim();
       var e = porNum[num];
       if (!e) return;
       var compras = e.compras || [];
@@ -160,7 +160,7 @@
     var ids = { 'tfoot-e-compra': totalComprado, 'tfoot-e-lucro': lucroEmpenhado, 'tfoot-e-areceber': aReceber };
     Object.keys(ids).forEach(function (id) {
       var cel = $(id);
-      if (!cel || typeof window.fmt !== 'function') return;
+      if (!cel || typeof fmt !== 'function') return;
       var esperado = fmt(ids[id]);
       if (cel.textContent.trim() !== esperado) cel.textContent = esperado;
       cel.title = id === 'tfoot-e-lucro'
@@ -178,9 +178,9 @@
     var head = $$('#tab-empenhos thead th');
     var idxCompra = -1;
     head.forEach(function (th, i) { if ((th.textContent || '').trim() === 'Total comprado') idxCompra = i; });
-    if (idxCompra >= 0 && typeof window.fmt === 'function') {
+    if (idxCompra >= 0 && typeof fmt === 'function') {
       linhas.forEach(function (tr) {
-        var num = (tr.cells[0] && tr.cells[0].textContent || '').trim();
+        var num = (tr.cells[1] && tr.cells[1].textContent || '').trim();
         var e = porNum[num];
         if (!e || !tr.cells[idxCompra]) return;
         var comprado = (e.compras || []).reduce(function (s, c) { return s + (Number(c.vtotal) || 0); }, 0);
@@ -206,7 +206,7 @@
      cor não depende do formato do sinal de menos renderizado. */
   function destacarLucroNegativo() {
     // Passada pelo DB (robusta): coluna de lucro por índice do cabeçalho.
-    if (typeof window.DB !== 'undefined' && DB.empenhos) {
+    if (typeof DB !== 'undefined' && DB.empenhos) {
       var porNum = {};
       DB.empenhos.forEach(function (e) { porNum[String(e.num)] = e; });
       // CORREÇÃO (rodada 4): (1) em Empenhos Pendentes a célula 0 é o
@@ -259,11 +259,11 @@
       }
     });
     // Empenhos Pendentes: "Sem compras" só vale quando não há compras.
-    if (typeof window.DB !== 'undefined' && DB.empenhos) {
+    if (typeof DB !== 'undefined' && DB.empenhos) {
       var porNum = {};
       DB.empenhos.forEach(function (e) { porNum[String(e.num)] = e; });
       $$('#tbody-empenhos > tr').forEach(function (tr) {
-        var num = (tr.cells[0] && tr.cells[0].textContent || '').trim();
+        var num = (tr.cells[1] && tr.cells[1].textContent || '').trim();
         var e = porNum[num];
         if (!e || !(e.compras || []).length) return;
         $$('td', tr).forEach(function (td) {
@@ -423,7 +423,7 @@
   /* ------------------------------------------------------------------ 9 */
   /* Variação mensal nos KPIs de lucro (mês atual vs mês anterior). */
   function adicionarVariacaoLucro() {
-    if (typeof window.DB === 'undefined' || !DB.empenhos || typeof window.fmt !== 'function') return;
+    if (typeof DB === 'undefined' || !DB.empenhos || typeof fmt !== 'function') return;
     var hoje = new Date();
     var mesAtual = hoje.toISOString().substring(0, 7);
     var mesAnt = new Date(hoje.getFullYear(), hoje.getMonth() - 1, 1).toISOString().substring(0, 7);
@@ -431,7 +431,7 @@
       var total = 0;
       DB.empenhos.forEach(function (e) {
         (e.compras || []).forEach(function (c) {
-          if (c.dpag && String(c.dpag).substring(0, 7) === mes) total += lucroCompra(c);
+          if (c.dpag && mesDeData(c.dpag) === mes) total += lucroCompra(c);
         });
       });
       return total;
@@ -487,7 +487,7 @@
      depender de Chart.js. */
   function graficoMensalEmpFinalizados() {
     var pane = $('tab-emp-finalizados');
-    if (!pane || typeof window.DB === 'undefined' || !DB.empenhos) return;
+    if (!pane || typeof DB === 'undefined' || !DB.empenhos) return;
     var antigo = $('lb-ef-monthly');
     if (antigo) antigo.remove();
     var porMes = {};
@@ -514,7 +514,7 @@
       return;
     }
     var max = Math.max.apply(null, meses.map(function (m) { return Math.max(porMes[m].rec, porMes[m].luc, 0); })) || 1;
-    function fmtCur(v) { return typeof window.fmt === 'function' ? fmt(v) : 'R$ ' + v.toFixed(2); }
+    function fmtCur(v) { return typeof fmt === 'function' ? fmt(v) : 'R$ ' + v.toFixed(2); }
     card.innerHTML = '<h3 class="lb-monthly-title">Gráfico mensal — lucro recebido por mês</h3>' +
       '<p class="lb-monthly-sub">Pela data de pagamento das compras · últimos 12 meses com pagamento · verde = recebido, escuro = lucro</p>' +
       '<div class="lb-monthly-bars">' + meses.map(function (m) {
@@ -586,3 +586,4 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();
 })();
+

@@ -618,6 +618,13 @@ th[aria-sort="none"]::after{content:' ↕';color:var(--text-placeholder);font-si
 .lb-cell-value--warning{color:var(--warning)!important;font-weight:600}
 .lb-cell-value--danger{color:var(--danger)!important;font-weight:600}
 .lb-cell-value--accent{color:var(--accent)!important;font-weight:600}
+/* CORREÇÃO (rodada 5): lucro negativo em vermelho sem depender da camada
+   47 (css/melhorias-ux.css, carregado dinamicamente). As classes lb-c-*
+   eram emitidas por js/05 mas só existiam lá; td.lb-negativo idem. */
+.lb-c-success{color:var(--success)!important;font-weight:600}
+.lb-c-danger{color:var(--danger)!important;font-weight:700}
+td.lb-negativo,td.lb-negativo *{color:var(--danger)!important;font-weight:700}
+td.money.lb-negativo{color:var(--danger)!important;font-weight:700}
 
 /* Status de acompanhamento */
 .lb-cell-status{font-size:11px;font-weight:600}
@@ -1255,3 +1262,4 @@ body.lb-modern-ui .empty-state .icon{
     scroll-behavior:auto!important
   }
 }
+

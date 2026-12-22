@@ -29,7 +29,7 @@ document.addEventListener('click',function(e){
  const submit=e.target.closest('#lb-pagamento-lote button.btn-primary');if(!submit||bypassIntegral)return;
  const dlg=document.getElementById('lb-pagamento-lote'),subtitle=dlg?.querySelector('#pl-subtitle')?.textContent||'';
  const num=(subtitle.match(/Empenho\s+([^·]+)/)||[])[1]?.trim();
- const emp=(window.DB&&DB.empenhos||[]).find(x=>text(x.num)===text(num));if(!emp)return;
+ const emp=((typeof DB!=='undefined'&&DB.empenhos)||[]).find(x=>text(x.num)===text(num));if(!emp)return;
  const rows=Array.from(dlg.querySelectorAll('.pl-row'));const removed=[];
  rows.forEach((row,i)=>{const c=(emp.compras||[])[i],inputs=row.querySelectorAll('input');const was=!!(c&&(c.dpag||(c.recebido!=null&&c.recebido!==''&&Number(c.recebido)!==0)));if(was&&inputs[0]&&!inputs[0].value&&inputs[1]&&inputs[1].value==='')removed.push(i+1);});
  if(!removed.length)return;
@@ -40,7 +40,10 @@ document.addEventListener('click',function(e){
 function protectIntegrity(){
  const original=window.validarIntegridade;if(typeof original!=='function'||original.__lbSafe)return;
  function diagnostic(sil){
-  let problemas=0;const detalhes=[],db=window._fullDB||window.DB||{},dids={},eids={};
+  // CORREÇÃO (rodada 5): _fullDB e DB são `let`/`const` em js/03 e nunca
+  // viram propriedades de window — `window._fullDB||window.DB` era
+  // sempre {} e o diagnóstico nunca achava nada. Usa os nomes nus.
+  let problemas=0;const detalhes=[],db=(typeof _fullDB!=='undefined'?_fullDB:(typeof DB!=='undefined'?DB:{})),dids={},eids={};
   (db.disputas||[]).forEach(d=>dids[d.id]=true);(db.empenhos||[]).forEach(e=>eids[e.id]=true);
   (db.empenhos||[]).forEach(e=>{
    if(e.disputaId&&!dids[e.disputaId]){problemas++;detalhes.push('Empenho '+(e.num||e.id)+': referência de disputa inexistente.');}
@@ -83,10 +86,13 @@ let n=0,t=setInterval(()=>{install();if(++n>=20)clearInterval(t)},250);
     document.body.appendChild(s);
   }
   function install() {
-    loadCSS('./css/melhorias-ux.css');
-    loadJS('./js/47-melhorias-ux-profissional.js');
+    // CORREÇÃO (rodada 5): versão no query (?v=) para o navegador não
+    // servir cópia em cache da camada 47/CSS de deploys anteriores.
+    loadCSS('./css/melhorias-ux.css?v=20261222-r5');
+    loadJS('./js/47-melhorias-ux-profissional.js?v=20261222-r5');
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', install);
   else install();
 })();
+
 

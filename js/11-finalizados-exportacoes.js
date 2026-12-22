@@ -428,9 +428,10 @@ function renderEmpFinalizados() {
         '<td style="font-size:12px;">' + (r.orgao||'—') + '</td>' +
         '<td><span class="badge ' + (_badgeClass(r.analista)) + '" style="font-size:10px;">' + (r.analista||'—') + '</span></td>' +
         
-        // CORREÇÃO (rodada 4): a cor era var(--success) para todo lucro,
-        // inclusive negativo. Na origem, vermelho quando lucroRec < 0.
-        '<td class="mono money" style="text-align:right;color:' + (lucroRec < 0 ? 'var(--danger)' : 'var(--success)') + ';font-weight:600;">' + fmt(lucroRec) + '</td>' +
+        // CORREÇÃO (rodada 5): além do style inline, a classe
+        // lb-cell-value--danger (app.css, !important) garante o vermelho
+        // mesmo se o style for sobrescrito.
+        '<td class="mono money ' + (lucroRec < 0 ? 'lb-cell-value--danger' : 'lb-cell-value--success') + '" style="text-align:right;color:' + (lucroRec < 0 ? 'var(--danger)' : 'var(--success)') + ';font-weight:600;">' + fmt(lucroRec) + '</td>' +
         '<td class="mono" style="font-size:11px;color:var(--text-tertiary);">' + fmtD(dpagExib) + '</td>' +
         '</tr>';
     }).join('');
@@ -683,4 +684,5 @@ function novoEmpenhoComItem(disputaId, loteId) {
     }
   }, 120);
 }
+
 
