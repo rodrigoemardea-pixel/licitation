@@ -200,8 +200,21 @@
           var num = (tr.cells[idxNum] && tr.cells[idxNum].textContent || '').trim();
           var e = porNum[num];
           if (!e) return;
-          var compras = base === 'pagas' ? (e.compras || []).filter(function (c) { return c.dpag && c.dpag !== ''; }) : (e.compras || []);
-          var lucro = compras.reduce(function (s, c) { return s + lucroCompra(c); }, 0);
+          /* CORRECAO (rodada 8): em Pendentes (base 'todas') o valor exibido vem de js/05: soma do
+             c.luc armazenado, ou eVals(e).luc quando o empenho NAO TEM compras. A versao anterior
+             somava lucroCompra(c) = rec-vtotal-custo, que para empenho sem compras da 0 — entao
+             esta passada REMOVIA lb-negativo de celulas genuinamente negativas (-R$ 46,80 etc.),
+             brigando com a segunda passada (por texto) e com o span do js/05. A base 'pagas'
+             (Finalizados) nao muda: la o valor exibido ja e o lucro das compras pagas. */
+          var lucro;
+          if (base === 'pagas') {
+            var comprasPagas = (e.compras || []).filter(function (c) { return c.dpag && c.dpag !== ''; });
+            lucro = comprasPagas.reduce(function (s, c) { return s + lucroCompra(c); }, 0);
+          } else {
+            lucro = (e.compras && e.compras.length)
+              ? (e.compras || []).reduce(function (s, c) { return s + (Number(c.luc) || 0); }, 0)
+              : (typeof eVals === 'function' ? eVals(e).luc : 0);
+          }
           if (lucro < 0) tr.cells[idx].classList.add('lb-negativo');
           else tr.cells[idx].classList.remove('lb-negativo');
         });
