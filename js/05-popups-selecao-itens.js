@@ -5,6 +5,7 @@ function abrirPopupDisputa(id) {
   const { imp, luc, pct } = dVals(r);
   const contrato = getValorContrato(r);
   const lotes = getLotesComSaldo(id);
+  // Deduplica por id: mesmo empenho não aparece duas vezes no detalhe.
   const emps = _empenhosDaDisputa(id);
 
   // Lucro realizado = soma do lucro das compras que têm data de pagamento preenchida
@@ -186,6 +187,34 @@ function abrirPopupDisputa(id) {
       reabrirBtn.onclick = () => { fecharPopup('disputa'); reabrirDisputa(id); };
     } else {
       reabrirBtn.style.display = 'none';
+    }
+  }
+  // Botão "Encerrar contrato" — SÓ para contrato vencido SEM empenho
+  // pendente (regra do usuário). Com empenho pendente o botão NÃO aparece;
+  // em vez dele, uma nota explica por que não dá para encerrar.
+  const encerrarBtn = g('popup-d-encerrar-btn');
+  const notaExistente = document.getElementById('lb-encerrar-nota');
+  if (notaExistente) notaExistente.remove();
+  if (encerrarBtn) {
+    const checagem = (typeof LB_podeEncerrarManual === 'function') ? LB_podeEncerrarManual(r) : { pode: false, motivo: '' };
+    if (checagem.pode) {
+      encerrarBtn.style.display = '';
+      encerrarBtn.onclick = () => encerrarContratoManual(id);
+      encerrarBtn.title = 'Encerrar este contrato vencido e movê-lo para Contratos Finalizados.';
+    } else {
+      encerrarBtn.style.display = 'none';
+      encerrarBtn.onclick = null;
+      if (!r.finalizada && (typeof LB_contratoVencido === 'function') && LB_contratoVencido(r) && checagem.motivo) {
+        const actions = encerrarBtn.parentElement;
+        if (actions) {
+          const nota = document.createElement('span');
+          nota.id = 'lb-encerrar-nota';
+          nota.className = 'lb-encerrar-nota';
+          nota.title = checagem.motivo;
+          nota.textContent = 'Encerramento manual indisponível: há empenho(s) pendente(s) sem pagamento.';
+          actions.insertBefore(nota, encerrarBtn);
+        }
+      }
     }
   }
   // Botão excluir — só aparece em contratos ATIVOS (não finalizados) SEM empenho vinculado
@@ -879,20 +908,24 @@ function sumE(){
   const tfRowE = document.getElementById('tfoot-empenhos-row');
   if (tfRowE && a.length > 0) {
     const totalValorEmpenhoTela = a.reduce((s, r) => s + (r.vem || 0), 0);
+    // CORREÇÃO (22/12/2026): empenho sem compras soma R$ 0,00 em TODOS os
+    // totais do rodapé — antes, sem compras, o rodapé usava eVals(r)
+    // (valor estimado do empenho), inflando Total comprado, Lucro e
+    // A receber em relação aos KPIs, que só somam compras registradas.
+    // É a origem da divergência A receber KPI R$ 11.604,74 x rodapé
+    // R$ 24.307,44: a diferença era a soma dos valores estimados dos
+    // empenhos sem nenhuma compra.
     const totalValorCompraTela = a.reduce((s, r) => {
       const compras = r.compras || [];
-      const vals = eVals(r);
-      return s + (compras.length ? compras.reduce((ss, c) => ss + (c.vtotal || 0), 0) : vals.tot);
+      return s + (compras.length ? compras.reduce((ss, c) => ss + (c.vtotal || 0), 0) : 0);
     }, 0);
     const totalLucroTela = a.reduce((s, r) => {
       const compras = r.compras || [];
-      const vals = eVals(r);
-      return s + (compras.length ? compras.reduce((ss, c) => ss + (c.luc || 0), 0) : vals.luc);
+      return s + (compras.length ? compras.reduce((ss, c) => ss + (c.luc || 0), 0) : 0);
     }, 0);
     const totalAReceberTela = a.reduce((s, r) => {
       const compras = r.compras || [];
-      const vals = eVals(r);
-      return s + (compras.length ? compras.filter(c => !c.dpag || c.dpag === '').reduce((ss, c) => ss + (c.rec || 0), 0) : vals.rec);
+      return s + (compras.length ? compras.filter(c => !c.dpag || c.dpag === '').reduce((ss, c) => ss + (c.rec || 0), 0) : 0);
     }, 0);
 
     tfRowE.style.display = '';
