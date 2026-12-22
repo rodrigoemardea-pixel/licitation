@@ -99,6 +99,7 @@
       ajuda.className = 'lb-metric-help';
       ajuda.textContent = '?';
       ajuda.title = def;
+      ajuda.setAttribute('data-tip', def);
       ajuda.setAttribute('aria-label', def);
       label.appendChild(ajuda);
     });
@@ -136,14 +137,7 @@
       aReceber += comprasSemPagamento(e).reduce(function (s, c) { return s + (Number(c.rec) || 0); }, 0);
       totalEmpenhado += Number(e.vem) || Number(e.vunit) * Number(e.qtd) || 0;
     });
-    // Só os dois totais cuja divergência foi comprovada são reescritos:
-    // - Total comprado: o rodapé original somava o valor do empenho
-    //   (eVals.tot) quando não havia compras; o KPI soma só as compras.
-    // - Lucro: o rodapé original somava TODAS as compras; o KPI
-    //   "Lucro empenhado" soma só as compras sem pagamento.
-    // "Total empenhado" e "A receber" mantêm o cálculo original; aqui só
-    // ganham tooltip explicando a base.
-    var ids = { 'tfoot-e-compra': totalComprado, 'tfoot-e-lucro': lucroEmpenhado };
+    var ids = { 'tfoot-e-compra': totalComprado, 'tfoot-e-lucro': lucroEmpenhado, 'tfoot-e-areceber': aReceber };
     Object.keys(ids).forEach(function (id) {
       var cel = $(id);
       if (!cel || typeof window.fmt !== 'function') return;
@@ -151,14 +145,14 @@
       if (cel.textContent.trim() !== esperado) cel.textContent = esperado;
       cel.title = id === 'tfoot-e-lucro'
         ? 'Lucro empenhado: apenas compras sem pagamento (mesma base do KPI).'
+        : id === 'tfoot-e-areceber'
+        ? 'A receber: soma do valor a receber (rec) das compras ainda sem pagamento. Empenho sem compras soma R$ 0,00 — mesma base do KPI "A receber".'
         : 'Total comprado: soma das compras registradas; sem compras soma R$ 0,00.';
     });
     var vem = $('tfoot-e-vem');
     if (vem) vem.title = 'Total empenhado: soma dos valores dos empenhos filtrados.';
-    var areceber = $('tfoot-e-areceber');
-    if (areceber) areceber.title = 'A receber: valor a receber dos empenhos filtrados.';
     var tf = $('tfoot-empenhos-row');
-    if (tf) tf.title = 'Totais dos resultados filtrados, na mesma base dos indicadores acima. Lucro empenhado = apenas compras sem pagamento; total comprado = apenas compras registradas.';
+    if (tf) tf.title = 'Totais dos resultados filtrados, na mesma base dos indicadores acima. Lucro empenhado e A receber = apenas compras sem pagamento; total comprado = apenas compras registradas; empenho sem compras soma R$ 0,00 em todos os totais.';
     // Por linha: a coluna "Total comprado" também herdava o valor do empenho
     // (eVals.tot) quando não havia compras; corrige para a soma das compras.
     var head = $$('#tab-empenhos thead th');
@@ -182,16 +176,17 @@
       thLucro.title = 'Lucro das compras ainda sem pagamento — mesma base do KPI "Lucro empenhado".';
     }
     var nota = pane.querySelector('.em-note');
-    if (nota) nota.textContent = 'Indicadores e totais refletem todos os resultados filtrados, na mesma base. Lucro empenhado = apenas compras sem pagamento; total comprado = soma das compras registradas.';
+    if (nota) nota.textContent = 'Indicadores e totais refletem todos os resultados filtrados, na mesma base. A receber, lucro empenhado = apenas compras sem pagamento; total comprado = soma das compras registradas; empenho sem compras soma R$ 0,00.';
   }
 
   /* ------------------------------------------------------------- 1 e 9 */
-  /* Lucro negativo em vermelho (KPI, tabelas e dashboard). */
+  /* Lucro negativo em vermelho (KPI, tabelas e dashboard). Usa o valor
+     numérico, não só o texto: "-R$ 46,80" e "−R$ 1.752,00" contam. */
   function destacarLucroNegativo() {
     $$('.em-value, .ef-value, .card-value, td.money, .dm-value, td').forEach(function (el) {
-      if (el.children.length) return;
-      if (isNegativeMoney(el.textContent)) el.classList.add('lb-negativo');
-      else el.classList.remove('lb-negativo');
+      var v = parseBRL(el.textContent);
+      if (!isNaN(v) && v < 0) el.classList.add('lb-negativo');
+      else if (el.classList.contains('lb-negativo') && (isNaN(v) || v >= 0)) el.classList.remove('lb-negativo');
     });
   }
 
@@ -248,7 +243,10 @@
       else if (/^Dt\.?\s*Pagamento$/i.test(t)) { th.textContent = 'Data de pagamento'; th.title = 'Data em que o pagamento foi recebido.'; }
       else if (t === 'Data de cadastro') { th.title = 'Data em que o registro foi criado no sistema.'; }
     });
-    // Finalização futura: data maior que hoje não é fato — mostra "a confirmar".
+    // Finalização: a data exibida é a data de encerramento pela regra do
+    // usuário (último pagamento). Se a data registrada for futura, ela
+    // era um artefato de fuso horário (UTC) — substitui pelo último
+    // pagamento; sem pagamento, mostra "a confirmar" com o motivo.
     var hoje = todayISO();
     $$('#tbody-finalizadas > tr').forEach(function (tr) {
       var head = $$('#tab-finalizadas thead th');
@@ -257,12 +255,12 @@
       if (idx < 0 || !tr.cells[idx]) return;
       var cel = tr.cells[idx];
       var txt = (cel.textContent || '').trim();
+      if (/^a confirmar$/i.test(txt)) return; // já tratado na origem (js/11)
       var m = txt.match(/(\d{2})\/(\d{2})\/(\d{4})/);
       if (!m) return;
       var iso = m[3] + '-' + m[2] + '-' + m[1];
-      if (iso > hoje) {
-        cel.innerHTML = '<span class="lb-data-futura" title="Data de finalização futura (' + txt + ') — a confirmar. O registro indica uma data posterior a hoje.">a confirmar</span>';
-      }
+      if (iso <= hoje) return;
+      cel.innerHTML = '<span class="lb-data-futura" title="Data de finalização futura (' + txt + ') — a confirmar. Provável artefato de fuso horário na gravação; a data correta é a do último pagamento.">a confirmar</span>';
     });
     // Detalhe do contrato: "Data do contrato" ganha o rótulo "(assinatura)".
     $$('#popup-d-body [class*="label"], #popup-d-body dt, #popup-e-body [class*="label"], #popup-e-body dt').forEach(function (el) {
@@ -429,14 +427,73 @@
     });
   }
 
+  /* ------------------------------------------------------------- 7 (novo) */
+  /* Gráfico mensal DENTRO de Empenhos Finalizados (antes só existia no
+     Dashboard): lucro recebido e valor recebido por mês, pela data de
+     pagamento das compras, últimos 12 meses. Barras em HTML puro, sem
+     depender de Chart.js. */
+  function graficoMensalEmpFinalizados() {
+    var pane = $('tab-emp-finalizados');
+    if (!pane || typeof window.DB === 'undefined' || !DB.empenhos) return;
+    var antigo = $('lb-ef-monthly');
+    if (antigo) antigo.remove();
+    var porMes = {};
+    DB.empenhos.filter(function (e) { return e.finalizado; }).forEach(function (e) {
+      (e.compras || []).forEach(function (c) {
+        if (!c.dpag) return;
+        var mes = String(c.dpag).substring(0, 7);
+        porMes[mes] = porMes[mes] || { rec: 0, luc: 0 };
+        porMes[mes].rec += Number(c.rec) || 0;
+        porMes[mes].luc += lucroCompra(c);
+      });
+    });
+    var meses = Object.keys(porMes).sort().slice(-12);
+    var sum = $('sum-emp-finalizados');
+    if (!sum) return;
+    var card = document.createElement('section');
+    card.id = 'lb-ef-monthly';
+    card.className = 'lb-monthly-card';
+    card.setAttribute('aria-label', 'Lucro recebido por mês');
+    if (!meses.length) {
+      card.innerHTML = '<div class="lb-empty"><span class="lb-empty-icon">📊</span><div class="lb-empty-title">Sem pagamentos registrados</div><div class="lb-empty-sub">Quando houver empenhos finalizados com data de pagamento, o gráfico mensal aparece aqui.</div></div>';
+      sum.parentNode.insertBefore(card, sum.nextSibling);
+      return;
+    }
+    var max = Math.max.apply(null, meses.map(function (m) { return Math.max(porMes[m].rec, porMes[m].luc, 0); })) || 1;
+    function fmtCur(v) { return typeof window.fmt === 'function' ? fmt(v) : 'R$ ' + v.toFixed(2); }
+    card.innerHTML = '<h3 class="lb-monthly-title">Lucro recebido por mês</h3>' +
+      '<p class="lb-monthly-sub">Pela data de pagamento das compras · últimos 12 meses com pagamento · verde = recebido, escuro = lucro</p>' +
+      '<div class="lb-monthly-bars">' + meses.map(function (m) {
+        var p = m.split('-');
+        var rotulo = new Date(+p[0], +p[1] - 1, 1).toLocaleDateString('pt-BR', { month: 'short', year: '2-digit' });
+        var hRec = Math.max(4, Math.round(porMes[m].rec / max * 100));
+        var hLuc = Math.max(porMes[m].luc > 0 ? 4 : 0, Math.round(porMes[m].luc / max * 100));
+        return '<div class="lb-monthly-col" title="' + rotulo + ' — recebido ' + fmtCur(porMes[m].rec) + ' · lucro ' + fmtCur(porMes[m].luc) + '">' +
+          '<div class="lb-monthly-vals"><span>' + fmtCur(porMes[m].rec) + '</span></div>' +
+          '<div class="lb-monthly-track"><div class="lb-monthly-bar lb-monthly-bar--rec" style="height:' + hRec + '%"></div><div class="lb-monthly-bar lb-monthly-bar--luc" style="height:' + hLuc + '%"></div></div>' +
+          '<div class="lb-monthly-label">' + rotulo + '</div></div>';
+      }).join('') + '</div>';
+    sum.parentNode.insertBefore(card, sum.nextSibling);
+  }
+
+  /* Tooltips que aparecem de verdade no hover: o "?" usa data-tip e o
+     CSS desenha o balão (o title nativo demora e nem sempre aparece). */
+  function aplicarTooltipsReais() {
+    $$('.lb-metric-help').forEach(function (el) {
+      if (!el.getAttribute('data-tip') && el.title) el.setAttribute('data-tip', el.title);
+    });
+  }
+
   /* Roda depois de cada renderização principal. */
   function aposRender() {
     safe('tooltips-metricas', aplicarTooltipsMetricas);
+    safe('tooltips-reais', aplicarTooltipsReais);
     safe('totais-empenhos', conferirTotaisEmpenhos);
     safe('lucro-negativo', destacarLucroNegativo);
     safe('status', normalizarStatus);
     safe('datas', rotularDatas);
     safe('grafico-mensal', corrigirGraficoMensal);
+    safe('grafico-emp-finalizados', graficoMensalEmpFinalizados);
     safe('estados-vazios', desenharEstadosVazios);
     safe('variacao-lucro', adicionarVariacaoLucro);
     safe('placeholders', corrigirPlaceholders);
